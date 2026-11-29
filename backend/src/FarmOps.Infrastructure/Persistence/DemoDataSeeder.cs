@@ -5,7 +5,7 @@ using FarmOps.Domain.Enums;
 
 namespace FarmOps.Infrastructure.Persistence;
 
-/// <summary>A small demo tenant so the dashboard has something to show. Safe to run repeatedly.</summary>
+/// <summary>A mixed-farm demo business (cattle, goats, poultry, fish, vegetables) so every screen has something to show. Safe to run repeatedly.</summary>
 public static class DemoDataSeeder
 {
     public const string DemoEmail = "demo@farmops.local";
@@ -19,47 +19,84 @@ public static class DemoDataSeeder
             if (await check.Users.AnyAsync(u => u.Email == DemoEmail, ct)) return;
         }
 
-        var tenant = new Tenant("Green Valley Farm");
+        var tenant = new Tenant("Huzaif & Manha Farm");
         await using var db = new AppDbContext(options, new SeedUser(tenant.Id));
 
         var today = clock.Today;
         var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var lastMonthStart = monthStart.AddMonths(-1);
+        var lastMonthEnd = monthStart.AddDays(-1);
+        DateOnly Ago(int days) => today.AddDays(-days);
 
         db.Tenants.Add(tenant);
-        db.Users.Add(new User(tenant.Id, DemoEmail, "Demo Owner", passwords.Hash(DemoPassword), UserRole.Owner));
-        db.Users.Add(new User(tenant.Id, "worker@farmops.local", "Demo Worker", passwords.Hash(DemoPassword), UserRole.Worker));
+        db.Users.Add(new User(tenant.Id, DemoEmail, "Huzaif", passwords.Hash(DemoPassword), UserRole.Owner));
+        db.Users.Add(new User(tenant.Id, "manager@farmops.local", "Manha", passwords.Hash(DemoPassword), UserRole.Manager));
+        db.Users.Add(new User(tenant.Id, "worker@farmops.local", "Farm Worker", passwords.Hash(DemoPassword), UserRole.Worker));
 
-        var farm = new Farm(tenant.Id, "Green Valley", "Mymensingh");
-        var pond = new ProductionUnit(tenant.Id, farm.Id, "Pond 1", UnitType.Pond, 40);
-        var shed = new ProductionUnit(tenant.Id, farm.Id, "Poultry shed 1", UnitType.Shed, 12);
-        var plot = new ProductionUnit(tenant.Id, farm.Id, "Vegetable plot A", UnitType.Plot, 20);
+        var farm = new Farm(tenant.Id, "Huzaif & Manha Farm", "Mymensingh");
         db.Farms.Add(farm);
-        db.Units.AddRange(pond, shed, plot);
 
-        var fish = new ProductionCycle(tenant.Id, farm.Id, pond.Id, EnterpriseType.Fish, "Rui and Katla batch", today.AddDays(-45), 8000);
-        var broiler = new ProductionCycle(tenant.Id, farm.Id, shed.Id, EnterpriseType.Poultry, "Broiler batch 7", today.AddDays(-20), 1500);
-        var tomato = new ProductionCycle(tenant.Id, farm.Id, plot.Id, EnterpriseType.Vegetable, "Tomato season", today.AddDays(-30), null);
-        db.Cycles.AddRange(fish, broiler, tomato);
+        ProductionUnit Unit(string name, UnitType type, decimal area) => new(tenant.Id, farm.Id, name, type, area);
+        var pond = Unit("Pond 1", UnitType.Pond, 40);
+        var cattleShed = Unit("Cattle shed", UnitType.Herd, 30);
+        var goatPen = Unit("Goat pen", UnitType.Pen, 18);
+        var poultryShed = Unit("Poultry shed 1", UnitType.Shed, 12);
+        var plotA = Unit("Vegetable plot A", UnitType.Plot, 20);
+        var plotB = Unit("Vegetable plot B", UnitType.Plot, 14);
+        db.Units.AddRange(pond, cattleShed, goatPen, poultryShed, plotA, plotB);
+
+        ProductionCycle Cycle(ProductionUnit unit, EnterpriseType type, string name, int startedDaysAgo, decimal? head) =>
+            new(tenant.Id, farm.Id, unit.Id, type, name, Ago(startedDaysAgo), head);
+
+        var cattle = Cycle(cattleShed, EnterpriseType.Cattle, "Dairy cows", 120, 6);
+        var goats = Cycle(goatPen, EnterpriseType.Goat, "Black Bengal goats", 75, 14);
+        var broiler = Cycle(poultryShed, EnterpriseType.Poultry, "Broiler batch 7", 20, 1500);
+        var oldBroiler = Cycle(poultryShed, EnterpriseType.Poultry, "Broiler batch 6", 75, 1400);
+        oldBroiler.Close(Ago(30));
+        var fish = Cycle(pond, EnterpriseType.Fish, "Rui and Katla batch", 55, 8000);
+        var tomato = Cycle(plotA, EnterpriseType.Vegetable, "Tomato season", 40, null);
+        var brinjal = Cycle(plotB, EnterpriseType.Vegetable, "Brinjal season", 35, null);
+        db.Cycles.AddRange(cattle, goats, broiler, oldBroiler, fish, tomato, brinjal);
 
         Expense Cost(ExpenseScope scope, Guid? unit, Guid? cycle, EnterpriseType? ent, string category, decimal amount,
-            DateOnly date, DateOnly start, DateOnly end, string note, ExpenseNature nature = ExpenseNature.Operating,
-            AllocationMethod method = AllocationMethod.Equal) =>
-            new(tenant.Id, null, farm.Id, scope, ent, unit, cycle, category, nature, method, amount, date, start, end, null, note);
+            DateOnly date, DateOnly start, DateOnly end, string note, string? vendor = null,
+            ExpenseNature nature = ExpenseNature.Operating, AllocationMethod method = AllocationMethod.Equal) =>
+            new(tenant.Id, null, farm.Id, scope, ent, unit, cycle, category, nature, method, amount, date, start, end, vendor, note);
 
-        var ago = (int d) => today.AddDays(-d);
         db.Expenses.AddRange(
-            Cost(ExpenseScope.Farm, null, null, null, "Electricity", 6000, today, monthStart, today, "Electricity bill, month to date"),
+            Cost(ExpenseScope.Farm, null, null, null, "Electricity", 5200, lastMonthEnd, lastMonthStart, lastMonthEnd, "Electricity bill, last month", "PBS"),
+            Cost(ExpenseScope.Farm, null, null, null, "Electricity", 6000, today, monthStart, today, "Electricity bill, month to date", "PBS"),
+            Cost(ExpenseScope.Farm, null, null, null, "Labor", 24000, lastMonthEnd, lastMonthStart, lastMonthEnd, "Workers' wages, last month", method: AllocationMethod.HeadCount),
             Cost(ExpenseScope.Farm, null, null, null, "Labor", 15000, today, monthStart, today, "Workers' wages, month to date", method: AllocationMethod.HeadCount),
-            Cost(ExpenseScope.Cycle, null, broiler.Id, null, "Feed", 42000, ago(10), ago(10), ago(10), "Broiler starter feed"),
-            Cost(ExpenseScope.Cycle, null, fish.Id, null, "Feed", 18000, ago(12), ago(12), ago(12), "Fish feed, 8 bags"),
-            Cost(ExpenseScope.Cycle, null, tomato.Id, null, "Seed", 3500, ago(28), ago(28), ago(28), "Tomato seedlings"),
-            Cost(ExpenseScope.Unit, pond.Id, null, null, "Repair", 4500, ago(5), ago(5), ago(5), "Pond 1 fence repair"),
-            Cost(ExpenseScope.Enterprise, null, null, EnterpriseType.Fish, "Fertilizer", 2400, ago(8), ago(8), ago(8), "Lime for ponds"),
-            Cost(ExpenseScope.Farm, null, null, null, "Equipment", 22000, ago(15), ago(15), ago(15), "Water pump purchase", nature: ExpenseNature.Capital));
+            Cost(ExpenseScope.Farm, null, null, null, "Fuel", 3800, Ago(9), Ago(9), Ago(9), "Diesel for pump and van", "Rahim Filling Station"),
+            Cost(ExpenseScope.Farm, null, null, null, "Equipment", 22000, Ago(15), Ago(15), Ago(15), "Water pump purchase", "Hasan Traders", ExpenseNature.Capital),
+            Cost(ExpenseScope.Farm, null, null, null, "Other", 4000, Ago(7), Ago(7), Ago(7), "Family expense paid from farm cash", null, ExpenseNature.NonFarm),
+
+            Cost(ExpenseScope.Cycle, null, cattle.Id, null, "Feed", 36000, Ago(11), Ago(11), Ago(11), "Cattle feed and straw, 3 weeks", "Mamun Feed Store"),
+            Cost(ExpenseScope.Cycle, null, cattle.Id, null, "Medicine", 3200, Ago(24), Ago(24), Ago(24), "Deworming and vitamins", "Dr. Karim"),
+            Cost(ExpenseScope.Cycle, null, goats.Id, null, "Feed", 11500, Ago(13), Ago(13), Ago(13), "Goat feed and fodder", "Mamun Feed Store"),
+            Cost(ExpenseScope.Cycle, null, goats.Id, null, "Medicine", 1800, Ago(30), Ago(30), Ago(30), "PPR vaccination", "Dr. Karim"),
+            Cost(ExpenseScope.Cycle, null, broiler.Id, null, "Feed", 42000, Ago(10), Ago(10), Ago(10), "Broiler starter feed", "Mamun Feed Store"),
+            Cost(ExpenseScope.Cycle, null, broiler.Id, null, "Seed", 60000, Ago(20), Ago(20), Ago(20), "1500 day-old chicks", "Provati Hatchery"),
+            Cost(ExpenseScope.Cycle, null, oldBroiler.Id, null, "Feed", 98000, Ago(45), Ago(45), Ago(45), "Broiler feed, batch 6", "Mamun Feed Store"),
+            Cost(ExpenseScope.Cycle, null, oldBroiler.Id, null, "Seed", 56000, Ago(75), Ago(75), Ago(75), "1400 day-old chicks", "Provati Hatchery"),
+            Cost(ExpenseScope.Cycle, null, fish.Id, null, "Feed", 18000, Ago(12), Ago(12), Ago(12), "Fish feed, 8 bags"),
+            Cost(ExpenseScope.Cycle, null, fish.Id, null, "Seed", 24000, Ago(55), Ago(55), Ago(55), "Rui and Katla fingerlings", "Bhaluka Nursery"),
+            Cost(ExpenseScope.Cycle, null, tomato.Id, null, "Seed", 3500, Ago(38), Ago(38), Ago(38), "Tomato seedlings"),
+            Cost(ExpenseScope.Cycle, null, brinjal.Id, null, "Seed", 2200, Ago(33), Ago(33), Ago(33), "Brinjal seedlings"),
+            Cost(ExpenseScope.Unit, pond.Id, null, null, "Repair", 4500, Ago(5), Ago(5), Ago(5), "Pond 1 fence repair"),
+            Cost(ExpenseScope.Enterprise, null, null, EnterpriseType.Fish, "Fertilizer", 2400, Ago(8), Ago(8), Ago(8), "Lime for ponds"),
+            Cost(ExpenseScope.Enterprise, null, null, EnterpriseType.Vegetable, "Fertilizer", 5600, Ago(20), Ago(20), Ago(20), "Urea and cow-dung compost for both plots", method: AllocationMethod.Area),
+            Cost(ExpenseScope.Enterprise, null, null, EnterpriseType.Vegetable, "Water", 1800, today, monthStart, today, "Irrigation pump running cost", method: AllocationMethod.Area));
 
         db.Sales.AddRange(
-            new Sale(tenant.Id, null, tomato.Id, ago(6), "Tomato", 120, "kg", 60, "Local market", 7200),
-            new Sale(tenant.Id, null, fish.Id, ago(3), "Rui", 80, "kg", 180, "Fish trader", 10000));
+            new Sale(tenant.Id, null, cattle.Id, Ago(18), "Milk", 420, "liter", 70, "Dairy collection centre", 29400),
+            new Sale(tenant.Id, null, cattle.Id, Ago(4), "Milk", 380, "liter", 72, "Dairy collection centre", 20000),
+            new Sale(tenant.Id, null, goats.Id, Ago(16), "Goat", 3, "head", 14500, "Local trader", 43500),
+            new Sale(tenant.Id, null, oldBroiler.Id, Ago(30), "Broiler", 2600, "kg", 175, "Wholesale market", 455000),
+            new Sale(tenant.Id, null, tomato.Id, Ago(6), "Tomato", 120, "kg", 60, "Local market", 7200),
+            new Sale(tenant.Id, null, brinjal.Id, Ago(4), "Brinjal", 90, "kg", 45, "Local market", 4050),
+            new Sale(tenant.Id, null, fish.Id, Ago(3), "Rui", 80, "kg", 180, "Fish trader", 10000));
 
         await db.SaveChangesAsync(ct);
     }

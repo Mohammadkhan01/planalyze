@@ -43,9 +43,10 @@ Open http://localhost:4281 and sign in with the demo owner:
 | Role | Email | Password |
 | --- | --- | --- |
 | Owner | `demo@farmops.local` | `Demo-pass-123` |
+| Manager | `manager@farmops.local` | `Demo-pass-123` |
 | Worker | `worker@farmops.local` | `Demo-pass-123` |
 
-The demo business, "Green Valley Farm", has a fish pond, a poultry shed and a tomato plot with expenses and sales. The worker sees structure only, with no money screens. You can also register a fresh business from the sign-up page.
+The demo business, "Huzaif & Manha Farm", is a mixed farm with dairy cows, goats, broilers (one running and one closed batch), a fish pond and two vegetable plots, with about two months of expenses and sales. The worker sees structure only, with no money screens. You can also register a fresh business from the sign-up page.
 
 Swagger UI is at http://localhost:5187/swagger (click Authorize and paste the `accessToken` from `/api/v1/auth/login`). Demo data is only seeded when `Seed:Demo=true` (on in Development, off otherwise).
 
