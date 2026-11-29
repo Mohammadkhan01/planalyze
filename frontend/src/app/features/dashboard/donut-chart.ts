@@ -57,7 +57,10 @@ export class DonutChart {
 
   private readonly total = computed(() => this.slices().reduce((s, x) => s + x.value, 0));
 
-  protected readonly totalLabel = computed(() => taka(this.total()));
+  protected readonly totalLabel = computed(() => {
+    this.i18n.lang();
+    return taka(this.total());
+  });
 
   protected readonly arcs = computed(() => {
     const total = this.total() || 1;

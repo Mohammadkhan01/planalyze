@@ -37,6 +37,8 @@ export class App {
         this.navOpen.set(false);
         this.url.set(this.router.url);
       });
+    const wide = window.matchMedia('(min-width: 901px)');
+    wide.addEventListener('change', (e) => e.matches && this.navOpen.set(false));
     effect(() => {
       document.body.style.overflow = this.navOpen() ? 'hidden' : '';
     });

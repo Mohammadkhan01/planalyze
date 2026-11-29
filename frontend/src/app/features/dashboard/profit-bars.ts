@@ -26,13 +26,14 @@ export interface ProfitRow {
   `,
   styles: `
     .rows { display: grid; gap: 10px; }
-    .row { display: grid; grid-template-columns: minmax(70px, 130px) 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+    .row { display: grid; grid-template-columns: 110px 1fr 96px; gap: 10px; align-items: center; font-size: 13px; }
     .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .track { position: relative; height: 18px; background: var(--surface-2); border-radius: 6px; }
     .axis { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--muted); opacity: .6; }
     .bar { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; background: var(--success); min-width: 2px; }
     .bar.loss { background: var(--danger); }
-    .val { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 84px; text-align: right; }
+    .val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
+    @media (max-width: 520px) { .row { grid-template-columns: 84px 1fr 88px; gap: 6px; font-size: 12px; } }
     .pos { color: var(--success); }
     .neg { color: var(--danger); }
   `,

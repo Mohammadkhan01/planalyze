@@ -3,6 +3,12 @@ import { compact, niceDate, taka } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
 import { Projection } from '../../core/projection';
 
+function niceStep(raw: number): number {
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const f = raw / pow;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow;
+}
+
 const W = 640;
 const H = 240;
 const PAD = { left: 58, right: 14, top: 14, bottom: 30 };
@@ -57,13 +63,16 @@ export class ProjectionChart {
   protected readonly pad = PAD;
   readonly projection = input.required<Projection>();
 
-  private readonly bounds = computed(() => {
+  private readonly scale = computed(() => {
     const values = this.projection().points.map((p) => p.value);
     const lo = Math.min(0, ...values);
     const hi = Math.max(0, ...values);
-    const span = hi - lo || 1;
-    return { lo: lo - span * 0.06, hi: hi + span * 0.06 };
+    const step = niceStep((hi - lo || 1) / 3);
+    const ticks: number[] = [];
+    for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 2; v += step) ticks.push(Math.round(v));
+    return { lo: ticks[0], hi: ticks[ticks.length - 1], ticks };
   });
+  private readonly bounds = computed(() => this.scale());
 
   private y(value: number): number {
     const { lo, hi } = this.bounds();
@@ -92,9 +101,8 @@ export class ProjectionChart {
   });
 
   protected readonly yTicks = computed(() => {
-    const { lo, hi } = this.bounds();
-    const values = [...new Set([hi, (hi + lo) / 2, lo].map((v) => Math.round(v)).concat(0))].sort((a, b) => b - a);
-    return values.map((value) => ({ value, y: this.y(value), label: compact(value) }));
+    this.i18n.lang();
+    return [...this.scale().ticks].reverse().map((value) => ({ value, y: this.y(value), label: compact(value) }));
   });
 
   protected readonly xTicks = computed(() => {
@@ -103,7 +111,15 @@ export class ProjectionChart {
     const t = this.projection().todayIndex;
     const idx: { i: number; anchor: string }[] = [{ i: 0, anchor: 'start' }, { i: t, anchor: 'middle' }];
     if (pts.length - 1 > t) idx.push({ i: pts.length - 1, anchor: 'end' });
-    return idx.map(({ i, anchor }) => ({ x: this.x(i), anchor, label: i === t ? this.i18n.t('Today') : niceDate(pts[i].date) }));
+    const placed: number[] = [];
+    return [idx[1], ...idx.slice(2), idx[0]]
+      .filter(({ i }) => {
+        const x = this.x(i);
+        if (placed.some((p) => Math.abs(p - x) < 96)) return false;
+        placed.push(x);
+        return true;
+      })
+      .map(({ i, anchor }) => ({ x: this.x(i), anchor, label: i === t ? this.i18n.t('Today') : niceDate(pts[i].date) }));
   });
 
   protected readonly summary = computed(() => {

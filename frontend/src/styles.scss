@@ -136,7 +136,7 @@ a { color: var(--accent); }
 
 .stat { padding: 14px 16px; display: grid; gap: 2px;
   .label { color: var(--muted); font-size: 13px; font-weight: 550; }
-  .value { font-size: 24px; font-weight: 720; font-variant-numeric: tabular-nums; }
+  .value { font-size: clamp(18px, 5vw, 24px); white-space: nowrap; font-weight: 720; font-variant-numeric: tabular-nums; }
   .hint { color: var(--muted); font-size: 12px; } }
 
 .table-wrap { overflow-x: auto; }
