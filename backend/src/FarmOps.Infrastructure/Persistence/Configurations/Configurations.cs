@@ -73,6 +73,7 @@ internal sealed class ProductionCycleConfiguration : IEntityTypeConfiguration<Pr
         b.Property(x => x.Enterprise).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.HeadCount).HasPrecision(12, 3);
+        b.Property(x => x.ExpectedRevenue).HasPrecision(14, 2);
 
         b.HasIndex(x => new { x.TenantId, x.FarmId, x.Status });
 

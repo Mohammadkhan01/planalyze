@@ -56,6 +56,12 @@ public static class DemoDataSeeder
         var fish = Cycle(pond, EnterpriseType.Fish, "Rui and Katla batch", 55, 8000);
         var tomato = Cycle(plotA, EnterpriseType.Vegetable, "Tomato season", 40, null);
         var brinjal = Cycle(plotB, EnterpriseType.Vegetable, "Brinjal season", 35, null);
+        cattle.SetForecast(Ago(-120), 260000);
+        goats.SetForecast(Ago(-45), 190000);
+        broiler.SetForecast(Ago(-15), 480000);
+        fish.SetForecast(Ago(-65), 260000);
+        tomato.SetForecast(Ago(-25), 52000);
+        brinjal.SetForecast(Ago(-30), 30000);
         db.Cycles.AddRange(cattle, goats, broiler, oldBroiler, fish, tomato, brinjal);
 
         Expense Cost(ExpenseScope scope, Guid? unit, Guid? cycle, EnterpriseType? ent, string category, decimal amount,

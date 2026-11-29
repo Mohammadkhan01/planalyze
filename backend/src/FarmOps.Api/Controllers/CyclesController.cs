@@ -37,6 +37,14 @@ public sealed class CyclesController(ICycleService cycles, IReportService report
     public async Task<IActionResult> Close(Guid id, CloseCycleRequest request, CancellationToken ct) =>
         this.ToActionResult(await cycles.CloseAsync(id, request, ct));
 
+    /// <summary>Sets when the cycle is expected to end and what it is expected to sell for. Drives the projected profit.</summary>
+    [HttpPut("{id:guid}/forecast")]
+    [Authorize(Policy = Policies.CanManageStructure)]
+    [ProducesResponseType<CycleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> SetForecast(Guid id, ForecastRequest request, CancellationToken ct) =>
+        this.ToActionResult(await cycles.SetForecastAsync(id, request, ct));
+
     /// <summary>Profit and loss for one cycle. Defaults to the cycle's whole life (to today if still active).</summary>
     [HttpGet("{id:guid}/pnl")]
     [Authorize(Policy = Policies.CanViewFinance)]

@@ -153,6 +153,13 @@ namespace FarmOps.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<DateOnly?>("ExpectedEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("ExpectedRevenue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("decimal(14,2)");
+
                     b.Property<Guid>("FarmId")
                         .HasColumnType("uniqueidentifier");
 

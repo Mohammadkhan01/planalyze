@@ -17,4 +17,11 @@ public sealed class ReportsController(IReportService reports) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> FarmPnl([FromQuery] Guid farmId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct) =>
         this.ToActionResult(await reports.FarmPnlAsync(farmId, from, to, ct));
+
+    /// <summary>The day's running cost, the last 14 days, and a projected profit for every running cycle.</summary>
+    [HttpGet("daily-operations")]
+    [ProducesResponseType<DailyOperationsDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DailyOperations([FromQuery] Guid farmId, [FromQuery] DateOnly? date, CancellationToken ct) =>
+        this.ToActionResult(await reports.DailyOperationsAsync(farmId, date, ct));
 }

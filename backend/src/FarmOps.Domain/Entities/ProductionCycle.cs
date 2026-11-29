@@ -33,6 +33,21 @@ public sealed class ProductionCycle : TenantEntity
     /// <summary>Animals, birds or fish stocked. Weight for the head-count allocation strategy.</summary>
     public decimal? HeadCount { get; private set; }
 
+    /// <summary>When the owner expects to harvest or sell out. Used only for the projection, never for allocation.</summary>
+    public DateOnly? ExpectedEndDate { get; private set; }
+
+    /// <summary>Total sales the owner expects from the whole cycle.</summary>
+    public decimal? ExpectedRevenue { get; private set; }
+
+    public void SetForecast(DateOnly? expectedEndDate, decimal? expectedRevenue)
+    {
+        if (expectedEndDate is { } end && end < StartDate) throw new DomainException("The expected end cannot be before the start date.");
+        if (expectedRevenue is < 0) throw new DomainException("Expected revenue cannot be negative.");
+        if (expectedRevenue is { } r && !Money.HasValidScale(r)) throw new DomainException("Expected revenue can have at most two decimal places.");
+        ExpectedEndDate = expectedEndDate;
+        ExpectedRevenue = expectedRevenue;
+    }
+
     public void Close(DateOnly endDate)
     {
         if (Status == CycleStatus.Closed) throw new DomainException("The cycle is already closed.");

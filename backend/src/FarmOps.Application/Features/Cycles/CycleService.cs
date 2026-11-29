@@ -12,6 +12,7 @@ public interface ICycleService
     Task<Result<CycleDto>> GetAsync(Guid id, CancellationToken ct);
     Task<Result<CycleDto>> StartAsync(StartCycleRequest request, CancellationToken ct);
     Task<Result<CycleDto>> CloseAsync(Guid id, CloseCycleRequest request, CancellationToken ct);
+    Task<Result<CycleDto>> SetForecastAsync(Guid id, ForecastRequest request, CancellationToken ct);
 }
 
 public sealed class CycleService(IAppDbContext db, ICurrentUser currentUser) : ICycleService
@@ -44,6 +45,7 @@ public sealed class CycleService(IAppDbContext db, ICurrentUser currentUser) : I
 
         var cycle = new ProductionCycle(
             currentUser.TenantId, unit.FarmId, unit.Id, request.Enterprise, request.Name, request.StartDate, request.HeadCount);
+        cycle.SetForecast(request.ExpectedEndDate, request.ExpectedRevenue);
         db.Cycles.Add(cycle);
         await db.SaveChangesAsync(ct);
 
@@ -60,7 +62,17 @@ public sealed class CycleService(IAppDbContext db, ICurrentUser currentUser) : I
         return await GetAsync(id, ct);
     }
 
+    public async Task<Result<CycleDto>> SetForecastAsync(Guid id, ForecastRequest request, CancellationToken ct)
+    {
+        var cycle = await db.Cycles.FirstOrDefaultAsync(c => c.Id == id, ct);
+        if (cycle is null) return Errors.NotFound("Cycle not found.");
+
+        cycle.SetForecast(request.ExpectedEndDate, request.ExpectedRevenue);
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
     private IQueryable<CycleDto> Project(IQueryable<ProductionCycle> query) =>
         query.Join(db.Units, c => c.UnitId, u => u.Id, (c, u) => new CycleDto(
-            c.Id, c.FarmId, c.UnitId, u.Name, c.Enterprise, c.Name, c.Status, c.StartDate, c.EndDate, c.HeadCount));
+            c.Id, c.FarmId, c.UnitId, u.Name, c.Enterprise, c.Name, c.Status, c.StartDate, c.EndDate, c.HeadCount, c.ExpectedEndDate, c.ExpectedRevenue));
 }
