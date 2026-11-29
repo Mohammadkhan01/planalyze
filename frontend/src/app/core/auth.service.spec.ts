@@ -114,6 +114,18 @@ describe('AuthService offline', () => {
     expect(localStorage.getItem('farmops.signedin')).toBe('1');
   });
 
+  it.each([429, 503])('keeps the person signed in when the refresh answers %i', (status) => {
+    localStorage.setItem('farmops.signedin', '1');
+    localStorage.setItem('farmops.profile', JSON.stringify(response().user));
+    const { auth, ctrl } = setup();
+    let result: boolean | undefined;
+    auth.restore().subscribe((ok) => (result = ok));
+    ctrl.expectOne('/api/v1/auth/refresh').flush({}, { status, statusText: 'Busy' });
+    expect(result).toBe(true);
+    expect(auth.offlineSession()).toBe(true);
+    expect(localStorage.getItem('farmops.signedin')).toBe('1');
+  });
+
   it('signs out when there is no connection and nothing saved to continue with', () => {
     localStorage.setItem('farmops.signedin', '1');
     const { auth, ctrl } = setup();

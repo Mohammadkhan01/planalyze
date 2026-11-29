@@ -60,8 +60,10 @@ export class AuthService {
         tap((r) => this.start(r)),
         map(() => true),
         catchError((error: unknown) => {
-          // No connection says nothing about whether the sign-in is still good, so keep it and try again later.
-          if (!(error instanceof HttpErrorResponse && error.status === 0)) this.clear();
+          // No connection, a busy server or a rate limit says nothing about whether the sign-in is still good, so keep it
+          // and try again later. Only an answer that refuses the cookie ends the session.
+          const transient = error instanceof HttpErrorResponse && (error.status === 0 || error.status === 429 || error.status >= 500);
+          if (!transient) this.clear();
           return of(false);
         }),
         finalize(() => (this.inflightRefresh = null)),

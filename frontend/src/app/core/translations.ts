@@ -673,6 +673,7 @@ export const BN: Record<string, string> = {
   'Remove "{name}" from the stock list? Its history is kept.': '"{name}" মজুতের তালিকা থেকে সরাবেন? এর ইতিহাস থেকে যাবে।',
   'Repeat new password': 'নতুন পাসওয়ার্ড আবার লিখুন',
   'Remove {name} from the list? Past attendance and payments are kept.': '{name}-কে তালিকা থেকে সরাবেন? আগের হাজিরা ও মজুরির হিসাব থেকে যাবে।',
+  '"{name}" is not a photo or PDF.': '"{name}" কোনো ছবি বা পিডিএফ নয়।',
   'Reset password': 'পাসওয়ার্ড রিসেট',
   'Salary': 'বেতন',
   'Sale amount': 'বিক্রির অঙ্ক',

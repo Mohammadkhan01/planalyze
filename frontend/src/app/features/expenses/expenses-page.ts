@@ -8,11 +8,12 @@ import { saveFile } from '../../core/download';
 import { FarmApi } from '../../core/farm-api.service';
 import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
-import { categoryLabel, newId, niceDate, taka, today } from '../../core/format';
+import { categoryLabel, digits, newId, niceDate, taka, today } from '../../core/format';
 import {
   AllocationMethod, BillFile, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   ExpenseNature, ExpenseScope, METHODS, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
 } from '../../core/models';
+import { looksLikeBill } from '../../core/bill-file';
 import { ReceiptReader } from '../../core/ocr.service';
 import { TPipe } from '../../core/t.pipe';
 
@@ -322,7 +323,7 @@ export class ExpensesPage {
     });
   }
 
-  protected pickFiles(event: Event): void {
+  protected async pickFiles(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const chosen = Array.from(input.files ?? []);
     input.value = '';
@@ -330,14 +331,14 @@ export class ExpensesPage {
     const current = this.pending();
     const accepted: PendingBill[] = [];
     for (const file of chosen) {
-      const problem = this.checkBill(file, current.length + accepted.length);
+      const problem = this.checkBill(file, current.length + accepted.length) ?? (await this.checkContent(file));
       if (problem) {
         this.fileError.set(problem);
         continue;
       }
       accepted.push({ file, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : null });
     }
-    this.pending.set([...current, ...accepted]);
+    this.pending.update((now) => [...now, ...accepted]);
   }
 
   protected exportCsv(): void {
@@ -402,8 +403,12 @@ export class ExpensesPage {
     return null;
   }
 
+  private async checkContent(file: File): Promise<string | null> {
+    return (await looksLikeBill(file)) ? null : this.i18n.t('"{name}" is not a photo or PDF.', { name: file.name });
+  }
+
   protected size(bytes: number): string {
-    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return bytes >= 1024 * 1024 ? `${digits((bytes / 1024 / 1024).toFixed(1))} MB` : `${digits(String(Math.max(1, Math.round(bytes / 1024))))} KB`;
   }
 
   protected openBills(expense: Expense): void {
@@ -454,7 +459,7 @@ export class ExpensesPage {
     });
   }
 
-  protected addBills(event: Event): void {
+  protected async addBills(event: Event): Promise<void> {
     const target = this.billsTarget();
     const input = event.target as HTMLInputElement;
     const chosen = Array.from(input.files ?? []);
@@ -465,7 +470,7 @@ export class ExpensesPage {
     let have = this.loadedBills().length;
     const valid: File[] = [];
     for (const file of chosen) {
-      const problem = this.checkBill(file, have + valid.length);
+      const problem = this.checkBill(file, have + valid.length) ?? (await this.checkContent(file));
       if (problem) this.billError.set(problem);
       else valid.push(file);
     }
