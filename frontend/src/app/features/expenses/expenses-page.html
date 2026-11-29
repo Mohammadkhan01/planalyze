@@ -77,7 +77,7 @@
           <div class="field">
             <label for="e-cat">{{ 'Category' | t }}</label>
             <select id="e-cat" class="input" formControlName="category" [class.low]="isLow('category')">
-              @for (c of categories(); track c.key) { <option [value]="c.key">{{ i18n.lang() === 'bn' ? c.bangla + ' · ' + c.english : c.english + ' · ' + c.bangla }}</option> }
+              @for (c of categories(); track c.key) { <option [value]="c.key">{{ i18n.lang() === 'bn' ? c.bangla : c.english + ' · ' + c.bangla }}</option> }
             </select>
             @if (isLow('category')) { <span class="hint-low">{{ 'Guessed from the text' | t }}</span> }
           </div>

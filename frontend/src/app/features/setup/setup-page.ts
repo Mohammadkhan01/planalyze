@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { FarmApi } from '../../core/farm-api.service';
+import { plain } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { ProductionUnit, TeamMember, UNIT_TYPES, UnitType } from '../../core/models';
@@ -21,6 +22,7 @@ export class SetupPage {
   protected readonly auth = inject(AuthService);
   protected readonly farm = inject(FarmContext);
   private readonly i18n = inject(I18n);
+  protected readonly plain = plain;
 
   protected readonly unitTypes = UNIT_TYPES;
   protected readonly units = signal<ProductionUnit[]>([]);
