@@ -95,6 +95,61 @@ describe('AuthService', () => {
   });
 });
 
+describe('AuthService offline', () => {
+  beforeEach(() => localStorage.clear());
+
+  const offline = { status: 0, statusText: 'Unknown Error' };
+
+  it('keeps the person working from the saved profile when the phone has no connection', () => {
+    localStorage.setItem('farmops.signedin', '1');
+    localStorage.setItem('farmops.profile', JSON.stringify(response().user));
+    const { auth, ctrl } = setup();
+    let result: boolean | undefined;
+    auth.restore().subscribe((ok) => (result = ok));
+    ctrl.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'), offline);
+
+    expect(result).toBe(true);
+    expect(auth.isAuthenticated()).toBe(true);
+    expect(auth.offlineSession()).toBe(true);
+    expect(localStorage.getItem('farmops.signedin')).toBe('1');
+  });
+
+  it('signs out when there is no connection and nothing saved to continue with', () => {
+    localStorage.setItem('farmops.signedin', '1');
+    const { auth, ctrl } = setup();
+    let result: boolean | undefined;
+    auth.restore().subscribe((ok) => (result = ok));
+    ctrl.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'), offline);
+    expect(result).toBe(false);
+    expect(auth.isAuthenticated()).toBe(false);
+  });
+
+  it('does not keep the saved profile when the server says the sign-in is no longer valid', () => {
+    localStorage.setItem('farmops.signedin', '1');
+    localStorage.setItem('farmops.profile', JSON.stringify(response().user));
+    const { auth, ctrl } = setup();
+    auth.restore().subscribe();
+    ctrl.expectOne('/api/v1/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('farmops.profile')).toBeNull();
+  });
+
+  it('ends the server session later when signing out without a connection', () => {
+    const { auth, ctrl } = setup();
+    auth.login('a@b.co', 'password1').subscribe();
+    ctrl.expectOne('/api/v1/auth/login').flush(response());
+
+    auth.logout(false);
+    ctrl.expectOne('/api/v1/auth/logout').error(new ProgressEvent('error'), offline);
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('farmops.logout.pending')).toBe('1');
+
+    auth.finishPendingLogout();
+    ctrl.expectOne('/api/v1/auth/logout').flush(null);
+    expect(localStorage.getItem('farmops.logout.pending')).toBeNull();
+  });
+});
+
 describe('authInterceptor', () => {
   beforeEach(() => localStorage.clear());
 
