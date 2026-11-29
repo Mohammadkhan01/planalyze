@@ -27,13 +27,20 @@ public static class DependencyInjection
         var connectionString = config.GetConnectionString("Default")
                                ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
 
+        var rowLevelSecurity = config.GetValue("Database:RowLevelSecurity", false);
+        if (rowLevelSecurity && provider.Equals(Sqlite, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Database:RowLevelSecurity needs SQL Server.");
+
         services.AddDbContext<AppDbContext>(opt =>
         {
             if (provider.Equals(Sqlite, StringComparison.OrdinalIgnoreCase))
                 opt.UseSqlite(connectionString);
             else
                 opt.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
+
+            if (rowLevelSecurity) opt.AddInterceptors(new TenantSessionContextInterceptor());
         });
+        services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         var timeZone = SystemClock.Resolve(config["App:TimeZone"]);
@@ -88,6 +95,9 @@ public static class DependencyInjection
             await db.Database.EnsureCreatedAsync(ct);
         else
             await db.Database.MigrateAsync(ct);
+
+        if (services.GetRequiredService<IConfiguration>().GetValue("Database:RowLevelSecurity", false))
+            await RowLevelSecurity.ApplyAsync(db, ct);
     }
 
     public static async Task SeedDemoDataAsync(this IServiceProvider services, CancellationToken ct = default)
