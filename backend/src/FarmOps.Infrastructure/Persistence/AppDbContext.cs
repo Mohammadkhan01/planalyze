@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<RoutineCompletion> RoutineCompletions => Set<RoutineCompletion>();
     public DbSet<CollectionEntry> Collections => Set<CollectionEntry>();
     public DbSet<BuyerPayment> BuyerPayments => Set<BuyerPayment>();
+    public DbSet<ExpenseAttachment> ExpenseAttachments => Set<ExpenseAttachment>();
 
     // Evaluated per context instance. With no authenticated user it is Guid.Empty, which matches no row,
     // so a missing tenant can only ever hide data, never expose it.
@@ -37,6 +38,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         modelBuilder.Entity<RoutineCompletion>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<CollectionEntry>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<BuyerPayment>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ExpenseAttachment>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)

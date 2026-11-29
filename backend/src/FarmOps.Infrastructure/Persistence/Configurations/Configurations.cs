@@ -203,3 +203,20 @@ internal sealed class BuyerPaymentConfiguration : IEntityTypeConfiguration<Buyer
         b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class ExpenseAttachmentConfiguration : IEntityTypeConfiguration<ExpenseAttachment>
+{
+    public void Configure(EntityTypeBuilder<ExpenseAttachment> b)
+    {
+        b.ToTable("ExpenseAttachments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.FileName).HasMaxLength(120).IsRequired();
+        b.Property(x => x.ContentType).HasMaxLength(60).IsRequired();
+        b.Property(x => x.UploadedByName).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Content).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.ExpenseId });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Expense>().WithMany().HasForeignKey(x => x.ExpenseId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

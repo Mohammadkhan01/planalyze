@@ -43,10 +43,18 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentUser currentUser, I
         var unitNames = await db.Units.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
         var cycleNames = await db.Cycles.AsNoTracking().Where(c => cycleIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
 
+        var rowIds = rows.Select(e => e.Id).ToList();
+        var attachmentCounts = await db.ExpenseAttachments.AsNoTracking()
+            .Where(a => rowIds.Contains(a.ExpenseId))
+            .GroupBy(a => a.ExpenseId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
         var dtos = rows.Select(e => ToDto(
             e,
             e.UnitId is { } u ? unitNames.GetValueOrDefault(u) : null,
-            e.CycleId is { } c ? cycleNames.GetValueOrDefault(c) : null)).ToList();
+            e.CycleId is { } c ? cycleNames.GetValueOrDefault(c) : null,
+            attachmentCounts.GetValueOrDefault(e.Id))).ToList();
         return Result<PagedResult<ExpenseDto>>.Success(new PagedResult<ExpenseDto>(dtos, query.Page, query.PageSize, total));
     }
 
@@ -154,13 +162,14 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentUser currentUser, I
     {
         var unitName = e.UnitId is { } u ? await db.Units.Where(x => x.Id == u).Select(x => x.Name).FirstOrDefaultAsync(ct) : null;
         var cycleName = e.CycleId is { } c ? await db.Cycles.Where(x => x.Id == c).Select(x => x.Name).FirstOrDefaultAsync(ct) : null;
-        return ToDto(e, unitName, cycleName);
+        var attachments = await db.ExpenseAttachments.CountAsync(x => x.ExpenseId == e.Id, ct);
+        return ToDto(e, unitName, cycleName, attachments);
     }
 
-    private static ExpenseDto ToDto(Expense e, string? unitName, string? cycleName) => new(
+    private static ExpenseDto ToDto(Expense e, string? unitName, string? cycleName, int attachmentCount = 0) => new(
         e.Id, e.FarmId, e.Scope, e.Enterprise, e.UnitId, unitName, e.CycleId, cycleName,
         e.Category, e.Nature, e.Method, e.Amount, e.ExpenseDate, e.CoverageStart, e.CoverageEnd,
-        e.Vendor, e.Note, e.AdjustsId);
+        e.Vendor, e.Note, e.AdjustsId, attachmentCount);
 
     private static string Explain(Expense e)
     {

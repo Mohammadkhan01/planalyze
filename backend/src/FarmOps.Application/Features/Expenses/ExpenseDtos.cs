@@ -32,7 +32,7 @@ public sealed record ExpenseDto(
     Guid? UnitId, string? UnitName, Guid? CycleId, string? CycleName,
     string Category, ExpenseNature Nature, AllocationMethod Method, decimal Amount,
     DateOnly ExpenseDate, DateOnly CoverageStart, DateOnly CoverageEnd,
-    string? Vendor, string? Note, Guid? AdjustsId);
+    string? Vendor, string? Note, Guid? AdjustsId, int AttachmentCount = 0);
 
 public sealed record ExpenseQuery(
     Guid? FarmId = null, DateOnly? From = null, DateOnly? To = null,
