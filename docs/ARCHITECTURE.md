@@ -58,6 +58,8 @@ projected profit  = projected revenue - projected cost
 
 ## Bill attachments
 
+**Storage** is behind `IBillStorage`: the database (`varbinary(max)`, default) or a folder on disk (`Storage:Provider=Disk`). The rows in `ExpenseAttachment` are the index either way. The text below describes the rules that apply to both.
+
 An `ExpenseAttachment` belongs to an expense and holds the file bytes in the database (`varbinary(max)`), so one backup covers the books and their paperwork, and tenant filters apply to files like any other row. Uploads are limited to 5 MB and 5 per expense. The type is decided from the file's first bytes (JPEG, PNG, WebP, PDF), never from the name or the declared content type, and downloads are sent with `nosniff` and a locked-down content security policy. Files are served only to signed-in Owners and Managers, so the app fetches them with the bearer token instead of using plain links. The trade-off is database size: if bills grow large, move the bytes to blob storage and keep this table as the index.
 
 ## Multi-tenancy and access control
@@ -68,7 +70,42 @@ An `ExpenseAttachment` belongs to an expense and holds the file bytes in the dat
 - Parent references (for example the unit of a new cycle) are looked up through the filtered sets, so referencing another tenant's id returns 404.
 - Roles: **Owner** (everything, manages users), **Manager** (structure and finance), **Worker** (read structure only). Policies `CanViewFinance`, `CanManageStructure` and `CanManageUsers` guard the endpoints, and a fallback policy requires authentication everywhere else. The UI hides what a role cannot use, but the API is the authority.
 
-SQL Server has no row-level security feature used here; isolation is enforced in the application layer and covered by cross-tenant integration tests.
+Isolation is enforced in the application layer and covered by cross-tenant integration tests. SQL Server row-level security is available as an opt-in second layer (see below).
+
+## Livestock, stock and wages
+
+- **Livestock** (`LivestockEvent`): a cycle's head count is its starting `HeadCount` plus the sum of signed event deltas (born +, died/sold/slaughtered/lost -), and a delete or event that would make it negative is refused. A Sold event with a price creates a `Sale` that reuses the event id, so revenue, the buyer's balance and the head count stay in step and a retry cannot double count.
+- **Stock** (`StockItem`, `StockMovement`): the balance is the sum of movements (In, Use, Correction), never a stored number, so history can always be explained. An In with a cost books a Farm-scope `Expense` in the same transaction, so spending shows up once. Workers can record Use only, and cost fields are not returned to them.
+- **Wages** (`Employee`, `AttendanceRecord`, `WagePayment`): attendance stores the day's rate at the time (Present counts 1, HalfDay 0.5), so a later pay change does not rewrite old days. Earned minus paid is what is owed. A payment books a Labor expense on its date unless the owner opts out. All of it is finance-only.
+
+## Alerts
+
+`GET /alerts` returns facts, not sentences: `{ kind, severity, subject, detail, amount, days, link }`. The browser words them in the reader's language. Kinds: missed routine job, low stock, high mortality (3% in 14 days warns, 8% is critical, with at least two deaths), cycle past its end date, buyer who owes and has not paid for 7 or more days (30 is critical), and wages owed beyond a week of pay. Finance-only kinds are filtered out for Workers on the server.
+
+## Buyers, names and exports
+
+Buyer identity is still the typed name, which keeps entry fast on a phone. `BuyerNames.Key` removes titles (bepary, vai, mia, haji, md...) and case; two names look alike when their keys are equal, one is a prefix of the other (4+ letters), or they differ by one letter (5+ letters). Duplicates are grouped and offered to the owner, and merging rewrites the name on sales and payments after confirmation. It never merges on its own.
+
+Exports are CSV with a byte-order mark so Excel opens Bangla correctly. Cells that start with `=`, `+`, `-`, `@` or a control character are prefixed with `'` so a spreadsheet cannot run them as formulas. Exports are finance-only and capped at 50,000 rows. PDF is the browser's print dialog on the statement pages.
+
+## Offline use and the installed app
+
+- A service worker (`ngsw-config.json`) caches the app shell, and caches API reads with a network-first strategy and a short timeout, so a farm with weak signal sees the last data it loaded. The cache is deleted at sign-out.
+- Writes that are safe to repeat go through `OfflineQueue`: a POST that carries a client-made id, or a PUT that sets a state (a routine tick, an attendance mark). On a network failure the request is stored in `localStorage` under the user's id and the screen shows the change as done. It is sent when the browser reports it is online, every 30 seconds, and on demand. A 4xx answer moves it to a visible "not accepted" list; 5xx, 401, 408 and 429 are retried. Entries are keyed so the same entry or the same worker-and-day is held once.
+- The access token stays in memory and the refresh token is an HttpOnly cookie. If the app starts with no connection it continues from a cached profile (an offline session with no token) and refreshes when the network returns. A sign-out made offline finishes on the server once online.
+- Not queued, on purpose: anything that edits money in ways that depend on the current server state (expenses, setup, deletes).
+
+## Bill reading (OCR)
+
+`tesseract.js` runs in the browser, loaded only when the button is used; the language data (English about 11 MB) is served from `/ocr/` with a long cache and is not part of the first load. `parseReceipt` picks the total (keywords such as "Grand total" or "মোট", otherwise the largest sensible number, skipping subtotal, VAT and phone numbers), a date (several formats, Bangla digits, never in the future) and the vendor line. The result only pre-fills the form, and fields it filled are highlighted until the user edits them. Accuracy on crumpled or handwritten Bangla receipts has not been measured.
+
+## Row-level security (optional, SQL Server)
+
+`Database:RowLevelSecurity=true` makes the app also enforce tenant isolation inside the database. The script is generated from the EF model (`docs/sql/row-level-security.sql`): one `security.fn_tenant_access` function and a `TenantPolicy` with a FILTER and a BLOCK predicate on every tenant-owned table. A connection interceptor sets `SESSION_CONTEXT` to the caller's tenant, or to a bypass flag when there is no tenant (sign-in, refresh and startup, which must look across tenants). This is defense in depth against a missing query filter, not a replacement for the application checks, and those unauthenticated paths run with the bypass. It has not been executed against a real server by the author; the CI job for it is marked as allowed to fail until it has been seen green.
+
+## Operations
+
+Health checks (`/health/live`, `/health/ready`), request logging with a request id (no query string, no body), and the time zone clock (`IClock.Today` and `LocalNow` use `App:TimeZone`, so a server in UTC still has the right "today"). A test compares the EF model with the migrations so a model change without a migration fails the build.
 
 ## AI expense draft
 
@@ -87,7 +124,7 @@ The charts are plain SVG and CSS components (no chart library). The projection i
 
 The frontend uses a small translation layer instead of a framework: the English text is the key, `translations.ts` holds the Bangla, and the `t` pipe (or `I18n.t` in code) looks it up. Anything without a Bangla entry shows in English, so a new screen works before it is translated. `{name}` placeholders are filled from parameters, and numbers go through the same formatters as money and dates (`bn-BD` gives Bangla digits). The choice lives in a signal and in `localStorage`, so the whole UI updates without a reload.
 
-Known limits: messages written by the API (validation errors, some AI warnings with embedded numbers) stay in English unless they match a dictionary entry, and expense categories use the API's own Bangla names.
+Messages written by the API are translated in the browser: static ones by exact text, and ones with numbers or names filled in ("Only 5 are recorded...") by matching them against the translated templates and putting the values back, with digits localised. `npm run i18n:check` scans the templates, the code and the backend's message list, and fails the build if any has no Bangla. A new backend message must be added to `frontend/scripts/backend-errors.txt` and to `translations.ts`. Expense categories use the API's own Bangla names.
 
 ## SOLID in practice
 
@@ -116,19 +153,25 @@ SQL Server is the target (`InitialCreate` migration, applied at startup). Develo
 
 - JWT (HS256 pinned), claims `sub`, `tenant_id`, `role`; the signing key is required and the app will not start without a 32+ character key. Passwords are hashed with PBKDF2.
 - Rate limiting: per IP on auth, per user on AI. Security headers, CORS allow-list, Swagger off outside Development, HTTPS redirect and HSTS configurable.
-- Trade-off: the SPA keeps the token in `localStorage` for simplicity. An httpOnly cookie plus CSRF protection would be stronger.
+- Access tokens live in memory only; the refresh token is an HttpOnly, SameSite cookie, stored hashed on the server and rotated on every use, with reuse detected. Five wrong passwords lock an account for 15 minutes, and the sign-in message does not say whether the email exists. Owners can issue a temporary password that must be changed at first sign-in.
+- Uploaded bills are typed from their bytes, and CSV cells are escaped against formula injection.
 
-## Deviations from the original plan, and what is next
-
-This is a vertical slice, not the whole plan.
+## Deviations from the original plan, and what is still open
 
 | Plan | Here |
 | --- | --- |
-| PostgreSQL with row-level security | SQL Server (required stack) with EF filters, a save guard and tests |
+| PostgreSQL with row-level security | SQL Server (required stack) with EF filters, a save guard and tests, plus an opt-in database-level RLS script that is unverified on a real server |
 | MediatR, FluentValidation | Plain services and DataAnnotations; the app is small enough that extra layers add no value yet |
-| Offline PWA, sync, SignalR | Not built. Client ids on expenses and sales are the groundwork for safe offline retry |
+| Offline PWA, sync | Built for the daily entries (see above); expenses and setup need a connection. No SignalR or live push |
 | Persisted, month-locked allocations | Computed on read, which is exact and simple; locking can be added when closing the books matters |
-| Inventory, labor, outbox | Not built |
-| Bangla-first UI | English and Bangla switch on every page, with Bangla digits and dates. English is still the default and the key text |
+| Inventory, labor | Built (stock and wages). No outbox |
+| Bangla-first UI | English and Bangla switch on every page, with Bangla digits and dates, checked by `i18n:check`. English is still the default and the key text |
 
-Other trade-offs: no refresh tokens, rate limiting is per instance, and `uniqueidentifier` with UUIDv7 does not give sequential clustering on SQL Server.
+Still open, and worth knowing before relying on it:
+
+- SQL Server, the Docker compose file and row-level security have not been run by the author; CI is written to do it, and has not been seen to run.
+- OCR accuracy on real Bangla receipts is unmeasured.
+- Offline behaviour is covered by unit tests and a manual pass, not by an automated browser test.
+- Buyers are still identified by typed name (with duplicate detection), not by an id.
+- Backups, monitoring and alerting are the host's job; the app offers health checks and request logs only.
+- Rate limiting is per instance, and `uniqueidentifier` with UUIDv7 does not give sequential clustering on SQL Server.
