@@ -152,7 +152,10 @@ export class ActivityPage {
   protected confirmStart(): void {
     const type = this.info()?.type;
     if (!type) return;
-    if (this.startForm.invalid) return this.startForm.markAllAsTouched();
+    if (this.startForm.invalid) {
+      this.dialogError.set('Check the highlighted fields, then save.');
+      return this.startForm.markAllAsTouched();
+    }
     const v = this.startForm.getRawValue();
     this.busy.set(true);
     this.api

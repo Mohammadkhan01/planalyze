@@ -2,7 +2,7 @@ import { categoryLabel, niceDate, plain, taka, toIso } from './format';
 
 describe('format helpers', () => {
   it('formats taka with Indian digit grouping and keeps the sign in front', () => {
-    expect(taka(1234567.5)).toBe('৳12,34,567.5');
+    expect(taka(1234567.5)).toBe('৳12,34,567.50');
     expect(taka(-500)).toBe('-৳500');
     expect(taka(0)).toBe('৳0');
     expect(taka(null)).toBe('-');

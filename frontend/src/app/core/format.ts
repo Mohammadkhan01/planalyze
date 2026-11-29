@@ -6,6 +6,10 @@ const numberFormats: Record<Lang, Intl.NumberFormat> = {
   en: new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
   bn: new Intl.NumberFormat('bn-BD', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
 };
+const moneyFormats: Record<Lang, Intl.NumberFormat> = {
+  en: new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  bn: new Intl.NumberFormat('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+};
 const locales: Record<Lang, string> = { en: 'en-GB', bn: 'bn-BD' };
 
 /** Formatters follow the language chosen in the menu. Set by the I18n service before the view re-renders. */
@@ -15,7 +19,9 @@ export function setFormatLanguage(next: Lang): void {
 
 export function taka(value: number | null | undefined): string {
   if (value === null || value === undefined) return '-';
-  return `${value < 0 ? '-' : ''}৳${numberFormats[lang].format(Math.abs(value))}`;
+  const abs = Math.abs(value);
+  const fixed = Number.isInteger(abs) ? numberFormats[lang] : moneyFormats[lang];
+  return `${value < 0 ? '-' : ''}৳${fixed.format(abs)}`;
 }
 
 export function plain(value: number | null | undefined): string {

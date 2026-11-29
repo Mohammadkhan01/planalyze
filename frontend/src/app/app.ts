@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -27,11 +27,19 @@ export class App {
   protected readonly groups = ENTERPRISE_GROUPS;
   protected readonly navOpen = signal(false);
   protected readonly activitiesOpen = signal(true);
+  private readonly url = signal(this.router.url);
+  protected readonly inActivities = computed(() => this.url().startsWith('/activity'));
 
   constructor() {
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), map(() => false))
-      .subscribe(() => this.navOpen.set(false));
+      .subscribe(() => {
+        this.navOpen.set(false);
+        this.url.set(this.router.url);
+      });
+    effect(() => {
+      document.body.style.overflow = this.navOpen() ? 'hidden' : '';
+    });
   }
 
   protected pick(event: Event): void {
