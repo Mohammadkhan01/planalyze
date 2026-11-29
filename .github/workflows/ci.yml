@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - run: dotnet test FarmOps.sln --configuration Release
+        working-directory: backend
+
+  backend-sqlserver:
+    name: Backend (SQL Server, real migrations)
+    runs-on: ubuntu-latest
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Farmops-ci-pass-123
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Farmops-ci-pass-123 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-retries 12
+    env:
+      FARMOPS_TEST_SQLSERVER: Server=localhost,1433;User Id=sa;Password=Farmops-ci-pass-123;TrustServerCertificate=True
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - run: dotnet test FarmOps.sln --configuration Release
+        working-directory: backend
+
+  backend-sqlserver-rls:
+    name: Backend (SQL Server with row-level security)
+    runs-on: ubuntu-latest
+    # The row-level security script has not been run against a real server by its author yet. Until this job has been
+    # seen passing, a failure here is information, not a blocker. Remove continue-on-error once it is green.
+    continue-on-error: true
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Farmops-ci-pass-123
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Farmops-ci-pass-123 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-retries 12
+    env:
+      FARMOPS_TEST_SQLSERVER: Server=localhost,1433;User Id=sa;Password=Farmops-ci-pass-123;TrustServerCertificate=True
+      FARMOPS_TEST_RLS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - run: dotnet test FarmOps.sln --configuration Release
+        working-directory: backend
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run i18n:check
+      - run: npx ng test --watch=false
+      - run: npm run build -- --configuration production
