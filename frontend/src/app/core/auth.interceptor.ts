@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
-const AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register'];
+const AUTH_ENDPOINTS = ['/api/v1/auth/login', '/api/v1/auth/register'];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);

@@ -1,0 +1,144 @@
+<div class="page-head">
+  <div>
+    <h1>Setup</h1>
+    <p>Your farms, the places production happens, and who can sign in.</p>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <div class="alert error" role="alert">{{ message }}</div>
+}
+
+<div class="stack">
+  <section class="card panel" aria-labelledby="farms-h">
+    <div class="panel-head"><h2 id="farms-h">Farms</h2></div>
+
+    @if (!farm.loaded()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading...</p>
+    } @else if (farm.farms().length === 0) {
+      <div class="empty">
+        <strong>Start by adding your first farm</strong>
+        <span>A farm is one site. Ponds, sheds and plots are added under it.</span>
+      </div>
+    } @else {
+      <ul class="farm-list">
+        @for (f of farm.farms(); track f.id) {
+          <li>
+            <strong>{{ f.name }}</strong>
+            @if (f.location) { <span class="muted"> · {{ f.location }}</span> }
+            @if (f.id === selectedFarm()?.id) { <span class="badge accent">Selected</span> }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (auth.canManageStructure()) {
+      <form class="inline" [formGroup]="farmForm" (ngSubmit)="addFarm()" novalidate>
+        <div class="field">
+          <label for="farm-name">Farm name</label>
+          <input id="farm-name" class="input" formControlName="name" [class.invalid]="invalid(farmForm, 'name')" />
+        </div>
+        <div class="field">
+          <label for="farm-loc">Location (optional)</label>
+          <input id="farm-loc" class="input" formControlName="location" />
+        </div>
+        <button type="submit" class="btn primary" [disabled]="busy()">Add farm</button>
+      </form>
+    }
+  </section>
+
+  @if (selectedFarm(); as current) {
+    <section class="card panel" aria-labelledby="units-h">
+      <div class="panel-head">
+        <h2 id="units-h">Ponds, sheds and plots at {{ current.name }}</h2>
+      </div>
+
+      @if (unitsLoading()) {
+        <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading...</p>
+      } @else if (activeUnits().length === 0) {
+        <div class="empty">
+          <strong>No production units yet</strong>
+          <span>Add a pond, shed, herd, plot or pen. You start cycles inside them.</span>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Name</th><th>Type</th><th class="num">Area</th>@if (auth.canManageStructure()) { <th></th> }</tr></thead>
+            <tbody>
+              @for (u of activeUnits(); track u.id) {
+                <tr>
+                  <td>{{ u.name }}</td>
+                  <td>{{ u.type }}</td>
+                  <td class="num">{{ u.area ?? '-' }}</td>
+                  @if (auth.canManageStructure()) {
+                    <td class="right"><button type="button" class="btn small ghost danger" (click)="archive(u)" [disabled]="busy()">Archive</button></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (auth.canManageStructure()) {
+        <form class="inline" [formGroup]="unitForm" (ngSubmit)="addUnit()" novalidate>
+          <div class="field">
+            <label for="unit-name">Name</label>
+            <input id="unit-name" class="input" formControlName="name" placeholder="Pond 1" [class.invalid]="invalid(unitForm, 'name')" />
+          </div>
+          <div class="field">
+            <label for="unit-type">Type</label>
+            <select id="unit-type" class="input" formControlName="type">
+              @for (t of unitTypes; track t) { <option [value]="t">{{ t }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="unit-area">Area (optional)</label>
+            <input id="unit-area" type="number" step="any" min="0" class="input" formControlName="area" />
+          </div>
+          <button type="submit" class="btn primary" [disabled]="busy()">Add unit</button>
+        </form>
+      }
+    </section>
+  }
+
+  @if (auth.isOwner()) {
+    <section class="card panel" aria-labelledby="team-h">
+      <div class="panel-head"><h2 id="team-h">Team</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+          <tbody>
+            @for (m of team(); track m.id) {
+              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role }}</span></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">Managers see finance and manage structure. Workers see structure only and cannot open money screens.</p>
+
+      <form class="inline" [formGroup]="memberForm" (ngSubmit)="addMember()" novalidate>
+        <div class="field">
+          <label for="m-name">Name</label>
+          <input id="m-name" class="input" formControlName="displayName" [class.invalid]="invalid(memberForm, 'displayName')" />
+        </div>
+        <div class="field">
+          <label for="m-email">Email</label>
+          <input id="m-email" type="email" class="input" formControlName="email" [class.invalid]="invalid(memberForm, 'email')" />
+        </div>
+        <div class="field">
+          <label for="m-pass">Temporary password</label>
+          <input id="m-pass" type="password" class="input" formControlName="password" autocomplete="new-password" [class.invalid]="invalid(memberForm, 'password')" />
+        </div>
+        <div class="field">
+          <label for="m-role">Role</label>
+          <select id="m-role" class="input" formControlName="role">
+            <option value="Worker">Worker</option>
+            <option value="Manager">Manager</option>
+          </select>
+        </div>
+        <button type="submit" class="btn primary" [disabled]="busy()">Add member</button>
+      </form>
+    </section>
+  }
+</div>

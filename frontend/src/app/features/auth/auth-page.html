@@ -1,11 +1,11 @@
 <section class="auth card">
   <div class="intro">
-    <h1>{{ isRegister() ? 'Create your account' : 'Welcome back' }}</h1>
+    <h1>{{ isRegister() ? 'Set up your farm business' : 'Welcome back' }}</h1>
     <p>
       {{
         isRegister()
-          ? 'Organise your work and let the AI assistant turn vague tasks into clear steps.'
-          : 'Sign in to pick up where you left off.'
+          ? 'Record each expense once. FarmOps spreads shared costs across your ponds, sheds and plots and shows what each one earned.'
+          : 'Sign in to see where your money went and what it earned.'
       }}
     </p>
   </div>
@@ -17,7 +17,16 @@
 
     @if (isRegister()) {
       <div class="field">
-        <label for="displayName">Name</label>
+        <label for="businessName">Farm or business name</label>
+        <input id="businessName" class="input" formControlName="businessName" autocomplete="organization"
+               [class.invalid]="showError('businessName')" />
+        @if (showError('businessName')) {
+          <span class="field-error">Enter a business name (2 to 120 characters).</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="displayName">Your name</label>
         <input id="displayName" class="input" formControlName="displayName" autocomplete="name"
                [class.invalid]="showError('displayName')" />
         @if (showError('displayName')) {

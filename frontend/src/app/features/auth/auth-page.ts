@@ -23,6 +23,7 @@ export class AuthPage {
 
   protected readonly form = this.fb.group({
     displayName: [''],
+    businessName: [''],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
   });
@@ -32,6 +33,10 @@ export class AuthPage {
       const name = this.form.controls.displayName;
       name.setValidators(this.isRegister() ? [Validators.required, Validators.minLength(2), Validators.maxLength(100)] : []);
       name.updateValueAndValidity();
+
+      const business = this.form.controls.businessName;
+      business.setValidators(this.isRegister() ? [Validators.required, Validators.minLength(2), Validators.maxLength(120)] : []);
+      business.updateValueAndValidity();
     });
   }
 
@@ -41,12 +46,12 @@ export class AuthPage {
       return;
     }
 
-    const { displayName, email, password } = this.form.getRawValue();
+    const { displayName, businessName, email, password } = this.form.getRawValue();
     this.submitting.set(true);
     this.error.set(null);
 
     const request$ = this.isRegister()
-      ? this.auth.register(email, displayName.trim(), password)
+      ? this.auth.register(email, displayName.trim(), password, businessName.trim())
       : this.auth.login(email, password);
 
     request$.subscribe({
@@ -58,7 +63,7 @@ export class AuthPage {
     });
   }
 
-  protected showError(name: 'displayName' | 'email' | 'password'): boolean {
+  protected showError(name: 'displayName' | 'businessName' | 'email' | 'password'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || c.dirty);
   }

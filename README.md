@@ -1,12 +1,18 @@
-# TaskFlow
+# FarmOps
 
-A task manager with an AI planning assistant. ASP.NET Core 9 + EF Core + SQL Server on the backend, Angular (standalone components, signals) on the frontend.
+Farm operations and profitability for small farms. Record each expense once, and FarmOps shares it across the ponds, sheds and plots it served, then shows what every production cycle earned.
 
-- Register / sign in (JWT), then create, edit, filter, search and page through your tasks.
-- Each task has a status, priority, due date and a subtask checklist.
-- **AI assistant**: suggests a priority, a summary and steps for a draft task, or breaks an existing task down and saves the steps. Works offline out of the box (heuristic provider) and can use any OpenAI-compatible model when you add a key.
+ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone components, signals) on the frontend; JWT authentication; Swagger/OpenAPI.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, SOLID/pattern mapping, security notes and trade-offs.
+## What you can do
+
+- **Set up**: create farms, add production units (pond, shed, herd, plot, pen) and invite a Manager or Worker.
+- **Run cycles**: start a cycle for an enterprise (fish, poultry, cattle, goat, vegetable) in a unit, close it at harvest, record sales.
+- **Record expenses once**: pick who benefits (whole farm, one enterprise, one unit, or one cycle) and optionally a period, such as a monthly electricity bill.
+- **See profit**: a cycle P&L (revenue, direct cost, shared cost, margin, cost per head, cost by category) and a farm P&L with idle overhead. "How was this split?" explains any expense line by line.
+- **AI expense draft**: type or dictate a sentence in Bangla or English (`আজ পুকুর ২ এর বেড়া মেরামতে ৪৫০০ টাকা দিলাম`) and the form is pre-filled. Nothing is saved until you press Save.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, how shared costs are allocated, tenant isolation, SOLID/pattern mapping, and the trade-offs taken.
 
 ## Repository layout
 
@@ -22,8 +28,8 @@ docker-compose.yml   SQL Server + API + web
 Prerequisites: .NET 9 SDK, Node 20+.
 
 ```bash
-# 1. API on http://localhost:5187 (Development uses SQLite, creates taskflow.dev.db)
-cd backend/src/TaskFlow.Api
+# 1. API on http://localhost:5187 (Development uses SQLite and seeds demo data)
+cd backend/src/FarmOps.Api
 dotnet run --no-launch-profile      # ASPNETCORE_ENVIRONMENT=Development
 
 # 2. Angular on http://localhost:4281 (proxies /api to the API)
@@ -32,7 +38,16 @@ npm install
 npm start
 ```
 
-Open http://localhost:4281, create an account and add a task. Swagger UI is at http://localhost:5187/swagger (click Authorize and paste the `accessToken` from `/api/auth/login`).
+Open http://localhost:4281 and sign in with the demo owner:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Owner | `demo@farmops.local` | `Demo-pass-123` |
+| Worker | `worker@farmops.local` | `Demo-pass-123` |
+
+The demo business, "Green Valley Farm", has a fish pond, a poultry shed and a tomato plot with expenses and sales. The worker sees structure only, with no money screens. You can also register a fresh business from the sign-up page.
+
+Swagger UI is at http://localhost:5187/swagger (click Authorize and paste the `accessToken` from `/api/v1/auth/login`). Demo data is only seeded when `Seed:Demo=true` (on in Development, off otherwise).
 
 ## Run with SQL Server (Docker)
 
@@ -41,9 +56,9 @@ cp .env.example .env     # set SA_PASSWORD and JWT_SIGNING_KEY
 docker compose up --build
 ```
 
-The web app is on http://localhost:8281. The API applies the EF Core migrations to SQL Server on startup.
+The web app is on http://localhost:8281. The API applies the EF Core migration to SQL Server on startup. To use your own SQL Server, set `ConnectionStrings__Default` and `Jwt__SigningKey` and leave `Database__Provider` as `SqlServer` (the default).
 
-To point the API at your own SQL Server instead, set `ConnectionStrings__Default`, `Jwt__SigningKey` and leave `Database__Provider` as `SqlServer` (the default).
+The Docker path and the SQL Server migration were generated and reviewed here but could not be executed in the build environment (no Docker); the automated tests and the demo run use SQLite.
 
 ## Configuration
 
@@ -55,50 +70,58 @@ To point the API at your own SQL Server instead, set `ConnectionStrings__Default
 | `Jwt:ExpiryMinutes` | Token lifetime | 60 |
 | `Ai:Provider` | `Heuristic` or `OpenAI` | `Heuristic` |
 | `Ai:ApiKey` / `Ai:Model` / `Ai:BaseUrl` | OpenAI-compatible endpoint settings | `gpt-4o-mini`, OpenAI URL |
+| `Ai:MaxExpenseAmount` | Drafts above this are flagged | 1,000,000 |
+| `App:TimeZone` | Farm-local "today" for defaults and reports | `Asia/Dhaka` |
+| `Seed:Demo` | Seed the demo business at startup | on in Development only |
 | `Cors:AllowedOrigins` | Allowed browser origins (not needed behind the proxy) | `[]` |
 | `RateLimiting:AuthPerMinute` / `AiPerMinute` | Rate limits | 10 / 20 |
 | `Swagger:Enabled` | Serve Swagger UI | on in Development only |
 
-Use `dotnet user-secrets` or environment variables (`Ai__ApiKey=...`) for secrets; never commit them.
-
-To enable a real model:
+Use `dotnet user-secrets` or environment variables (`Ai__ApiKey=...`) for secrets; never commit them. To enable a real model:
 
 ```bash
 Ai__Provider=OpenAI Ai__ApiKey=sk-... dotnet run --no-launch-profile
 ```
 
-If the model call fails or times out, the API logs a warning and falls back to the heuristic assistant, so the feature keeps working.
+The model only ever sees the sentence and the caller's own farms, units, active cycles and category names. Its output is validated like any other untrusted input. If the call fails or times out, the API logs a warning and falls back to the built-in Bangla/English reader, so the feature keeps working without a key.
 
 ## API overview
 
-All endpoints except `/api/auth/register`, `/api/auth/login` and `/health` require `Authorization: Bearer <token>`. Errors use RFC 9457 problem details.
+All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` and `/health` requires `Authorization: Bearer <token>`. Errors are RFC 9457 problem details (400 validation, 401, 403, 404, 409 conflict, 422 business rule).
 
-| Method | Path | Description |
-| --- | --- | --- |
-| POST | `/api/auth/register` | Create an account, returns a token |
-| POST | `/api/auth/login` | Sign in, returns a token |
-| GET | `/api/auth/me` | Current user |
-| GET | `/api/tasks?status=&priority=&search=&page=&pageSize=` | Paged, filtered list of your tasks |
-| GET | `/api/tasks/stats` | Counts by status plus overdue |
-| POST | `/api/tasks` | Create task |
-| GET / PUT / DELETE | `/api/tasks/{id}` | Read / update / delete |
-| PATCH | `/api/tasks/{id}/status` | Change status |
-| POST | `/api/tasks/{id}/subtasks` | Add subtask |
-| PATCH / DELETE | `/api/tasks/{id}/subtasks/{subtaskId}` | Toggle / remove subtask |
-| POST | `/api/ai/analyze` | AI suggestion for a draft task (not saved) |
-| POST | `/api/tasks/{id}/ai/breakdown` | AI subtasks + summary for an existing task (saved) |
+| Method | Path | Roles | Description |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | public | Create a business and its Owner |
+| POST | `/auth/login` | public | Sign in |
+| GET | `/auth/me` | any | Current user |
+| GET / POST | `/users` | Owner | List team / add a Manager or Worker |
+| GET / POST / PUT | `/farms` | read: any, write: Owner, Manager | Farms |
+| GET / POST / PUT | `/units` | read: any, write: Owner, Manager | Ponds, sheds, plots |
+| POST | `/units/{id}/archive` | Owner, Manager | Archive (blocked while a cycle is active) |
+| GET / POST | `/cycles` | read: any, write: Owner, Manager | List / start a cycle |
+| POST | `/cycles/{id}/close` | Owner, Manager | Close a cycle |
+| GET | `/cycles/{id}/pnl` | Owner, Manager | Cycle profit and loss |
+| GET / POST | `/expenses` | Owner, Manager | Paged register / record an expense (client `id` makes retries safe) |
+| POST | `/expenses/{id}/adjust` | Owner, Manager | Append a signed correction |
+| GET | `/expenses/{id}/allocation` | Owner, Manager | How the expense was split |
+| GET | `/expense-categories` | any | Categories in English and Bangla |
+| GET / POST | `/sales` | Owner, Manager | Sales |
+| GET | `/reports/farm-pnl?farmId=&from=&to=` | Owner, Manager | Farm profit, idle overhead, cost by category |
+| POST | `/ai/expense-draft` | Owner, Manager | Draft an expense from a sentence (not saved, rate limited) |
 
 ## Tests
 
 ```bash
-cd backend && dotnet test          # unit + integration tests (SQLite, in-process API)
+cd backend && dotnet test          # domain, allocation, AI and API integration tests (SQLite, in-process API)
 cd frontend && npm test -- --watch=false
 ```
+
+The allocation engine is tested against hand-calculated figures (for example 3,000 of electricity over June with fish running all month and poultry from the 16th gives 2,250 and 750), plus a seeded property test that every taka of every expense is accounted for.
 
 ## Database migrations
 
 ```bash
 cd backend
 dotnet tool restore
-dotnet ef migrations add <Name> -p src/TaskFlow.Infrastructure -s src/TaskFlow.Api -o Persistence/Migrations
+dotnet ef migrations add <Name> -p src/FarmOps.Infrastructure -s src/FarmOps.Api -o Persistence/Migrations
 ```

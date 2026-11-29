@@ -1,0 +1,6 @@
+form.range { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.breakdown { display: grid; gap: 8px; }
+.breakdown-row { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.cols { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.idle { color: var(--warn); }

@@ -21,11 +21,12 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Default: "Server=db,1433;Database=TaskFlow;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__Default: "Server=db,1433;Database=FarmOps;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env (32+ chars)}
       Ai__Provider: ${AI_PROVIDER:-Heuristic}
       Ai__ApiKey: ${OPENAI_API_KEY:-}
       Swagger__Enabled: "true"
+      App__TimeZone: "Asia/Dhaka"
       # TLS is terminated by whatever sits in front of nginx in a real deployment.
       Https__Redirect: "false"
 

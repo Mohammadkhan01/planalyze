@@ -1,0 +1,196 @@
+<div class="page-head">
+  <div>
+    <h1>Cycles</h1>
+    <p>A cycle is one run of production in a pond, shed or plot, from stocking to harvest.</p>
+  </div>
+  <label class="row small muted">
+    <input type="checkbox" [checked]="showClosed()" (change)="showClosed.set(!showClosed())" /> Show closed cycles
+  </label>
+</div>
+
+@if (error(); as message) {
+  <div class="alert error" role="alert">{{ message }}</div>
+}
+
+<div class="stack">
+  @if (farm.loaded() && farm.farms().length === 0) {
+    <div class="card empty">
+      <strong>No farm yet</strong>
+      <span>Add a farm and a pond, shed or plot first.</span>
+      <a class="btn primary" routerLink="/setup">Go to Setup</a>
+    </div>
+  } @else {
+    @if (auth.canManageStructure()) {
+      <section class="card panel" aria-labelledby="start-h">
+        <h2 id="start-h">Start a cycle</h2>
+        @if (activeUnits().length === 0) {
+          <p class="muted">Add a pond, shed or plot under Setup before starting a cycle.</p>
+        } @else {
+          <form class="start" [formGroup]="startForm" (ngSubmit)="start()" novalidate>
+            <div class="field">
+              <label for="c-unit">Where</label>
+              <select id="c-unit" class="input" formControlName="unitId" [class.invalid]="invalid(startForm, 'unitId')">
+                <option value="" disabled>Choose a unit</option>
+                @for (u of activeUnits(); track u.id) { <option [value]="u.id">{{ u.name }}</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label for="c-ent">What</label>
+              <select id="c-ent" class="input" formControlName="enterprise">
+                @for (e of enterprises; track e) { <option [value]="e">{{ e }}</option> }
+              </select>
+            </div>
+            <div class="field">
+              <label for="c-name">Cycle name</label>
+              <input id="c-name" class="input" formControlName="name" placeholder="Rui batch Dec 2026" [class.invalid]="invalid(startForm, 'name')" />
+            </div>
+            <div class="field">
+              <label for="c-start">Start date</label>
+              <input id="c-start" type="date" class="input" formControlName="startDate" />
+            </div>
+            <div class="field">
+              <label for="c-head">Head count (optional)</label>
+              <input id="c-head" type="number" min="0" step="any" class="input" formControlName="headCount" />
+            </div>
+            <button type="submit" class="btn primary" [disabled]="busy()">Start cycle</button>
+          </form>
+        }
+      </section>
+    }
+
+    @if (loading()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading cycles...</p>
+    } @else if (visible().length === 0) {
+      <div class="card empty">
+        <strong>No {{ showClosed() ? '' : 'active ' }}cycles</strong>
+        <span>Start a cycle above, then record expenses and sales against it.</span>
+      </div>
+    }
+
+    @for (c of visible(); track c.id) {
+      <article class="card cycle">
+        <div class="cycle-head">
+          <div class="cycle-title">
+            <h3>{{ c.name }}</h3>
+            <div class="meta">
+              <span class="badge accent">{{ c.enterprise }}</span>
+              <span>{{ c.unitName }}</span>
+              <span>{{ niceDate(c.startDate) }}{{ c.endDate ? ' to ' + niceDate(c.endDate) : ' to now' }}</span>
+              @if (c.headCount) { <span>{{ plain(c.headCount) }} head</span> }
+              <span class="badge" [class.good]="c.status === 'Active'">{{ c.status }}</span>
+            </div>
+          </div>
+
+          <div class="row">
+            @if (auth.canSeeFinance()) {
+              <button type="button" class="btn small" (click)="togglePnl(c)" [attr.aria-expanded]="!!report(c) || isLoadingPnl(c)">
+                {{ report(c) || isLoadingPnl(c) ? 'Hide profit' : 'Profit' }}
+              </button>
+              <button type="button" class="btn small" (click)="openSale(c)">Record sale</button>
+            }
+            @if (auth.canManageStructure() && c.status === 'Active') {
+              <button type="button" class="btn small" (click)="openClose(c)">Close</button>
+            }
+          </div>
+        </div>
+
+        @if (isLoadingPnl(c)) {
+          <p class="muted small"><span class="spinner" aria-hidden="true"></span> Working out profit...</p>
+        }
+
+        @if (report(c); as r) {
+          <div class="report">
+            <div class="grid three">
+              <div class="stat card"><span class="label">Revenue</span><span class="value">{{ taka(r.revenue) }}</span></div>
+              <div class="stat card">
+                <span class="label">Cost</span><span class="value">{{ taka(r.totalCost) }}</span>
+                <span class="hint">{{ taka(r.directCost) }} direct + {{ taka(r.allocatedCost) }} shared</span>
+              </div>
+              <div class="stat card">
+                <span class="label">Profit</span>
+                <span class="value" [class.pos]="r.profit > 0" [class.neg]="r.profit < 0">{{ taka(r.profit) }}</span>
+                <span class="hint">
+                  @if (r.marginPercent !== null) { {{ r.marginPercent }}% margin } @else { No sales yet }
+                </span>
+              </div>
+              @if (r.costPerHead !== null) {
+                <div class="stat card"><span class="label">Cost per head</span><span class="value">{{ taka(r.costPerHead) }}</span></div>
+              }
+            </div>
+
+            @if (r.breakdown.length > 0) {
+              <div class="breakdown" role="list" aria-label="Cost by category">
+                @for (b of r.breakdown; track b.category) {
+                  <div class="breakdown-row" role="listitem">
+                    <span>{{ label(b.category) }}</span>
+                    <div class="bar"><span [style.width.%]="(Math.abs(b.amount) / maxBreakdown(r)) * 100"></span></div>
+                    <span class="num">{{ taka(b.amount) }}</span>
+                  </div>
+                }
+              </div>
+            }
+            <p class="muted small">{{ niceDate(r.from) }} to {{ niceDate(r.to) }}. Shared costs are spread by the days each cycle was running.</p>
+          </div>
+        }
+      </article>
+    }
+  }
+</div>
+
+<dialog #closeDialog class="modal" aria-labelledby="close-h">
+  <form class="modal-body" [formGroup]="closeForm" (ngSubmit)="confirmClose()" novalidate>
+    <h2 id="close-h">Close {{ target()?.name }}</h2>
+    <p class="muted">After closing, this cycle stops receiving shared costs from the end date.</p>
+    @if (dialogError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    <div class="field">
+      <label for="end-date">End date</label>
+      <input id="end-date" type="date" class="input" formControlName="endDate" />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">Close cycle</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #saleDialog class="modal" aria-labelledby="sale-h">
+  <form class="modal-body" [formGroup]="saleForm" (ngSubmit)="confirmSale()" novalidate>
+    <h2 id="sale-h">Record a sale for {{ target()?.name }}</h2>
+    @if (dialogError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="s-date">Date</label>
+        <input id="s-date" type="date" class="input" formControlName="saleDate" />
+      </div>
+      <div class="field">
+        <label for="s-product">Product</label>
+        <input id="s-product" class="input" formControlName="product" placeholder="Rui, eggs, tomato" [class.invalid]="invalid(saleForm, 'product')" />
+      </div>
+      <div class="field">
+        <label for="s-qty">Quantity</label>
+        <input id="s-qty" type="number" step="any" min="0" class="input" formControlName="quantity" [class.invalid]="invalid(saleForm, 'quantity')" />
+      </div>
+      <div class="field">
+        <label for="s-unit">Unit</label>
+        <input id="s-unit" class="input" formControlName="quantityUnit" />
+      </div>
+      <div class="field">
+        <label for="s-rate">Rate per unit</label>
+        <input id="s-rate" type="number" step="any" min="0" class="input" formControlName="rate" [class.invalid]="invalid(saleForm, 'rate')" />
+      </div>
+      <div class="field">
+        <label for="s-buyer">Buyer (optional)</label>
+        <input id="s-buyer" class="input" formControlName="buyer" />
+      </div>
+      <div class="field">
+        <label for="s-paid">Paid so far</label>
+        <input id="s-paid" type="number" step="any" min="0" class="input" formControlName="paidAmount" />
+      </div>
+    </div>
+    <p class="sale-total">Total {{ taka(saleTotal()) }}</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="saleDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">Save sale</button>
+    </div>
+  </form>
+</dialog>

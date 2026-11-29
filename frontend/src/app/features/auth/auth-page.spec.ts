@@ -22,15 +22,17 @@ describe('AuthPage', () => {
     el().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     await fixture.whenStable();
 
-    TestBed.inject(HttpTestingController).expectNone('/api/auth/login');
+    TestBed.inject(HttpTestingController).expectNone('/api/v1/auth/login');
     expect(el().textContent).toContain('Enter a valid email address.');
   });
 
-  it('shows a name field only in register mode', async () => {
+  it('asks for a business and a name only in register mode', async () => {
     expect(el().querySelector('#displayName')).toBeNull();
+    expect(el().querySelector('#businessName')).toBeNull();
     fixture.componentRef.setInput('mode', 'register');
     await fixture.whenStable();
     expect(el().querySelector('#displayName')).not.toBeNull();
+    expect(el().querySelector('#businessName')).not.toBeNull();
   });
 
   it('shows the server error when login fails', async () => {
@@ -43,7 +45,7 @@ describe('AuthPage', () => {
     password.dispatchEvent(new Event('input'));
 
     el().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
-    ctrl.expectOne('/api/auth/login').flush({ detail: 'Invalid email or password.' }, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectOne('/api/v1/auth/login').flush({ detail: 'Invalid email or password.' }, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
 
     expect(el().querySelector('[role=alert]')?.textContent).toContain('Invalid email or password.');

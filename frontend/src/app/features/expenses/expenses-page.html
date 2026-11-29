@@ -1,0 +1,287 @@
+<div class="page-head">
+  <div>
+    <h1>Expenses</h1>
+    <p>Record each cost once. FarmOps shares it across the cycles it served when it works out profit.</p>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>Add a farm first</strong>
+    <span>Expenses belong to a farm. Create one under Setup.</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+
+    <section class="card ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">Describe it in your own words</h2>
+        <p class="muted small" style="margin: 4px 0 0">
+          Works in Bangla or English. It fills in the form below. Nothing is saved until you press Save expense.
+        </p>
+      </div>
+      <label class="visually-hidden" for="ai-text">Describe the expense</label>
+      <textarea id="ai-text" class="input" maxlength="500" [value]="aiText()" (input)="setAiText($event)"
+                placeholder="আজ পুকুর ২ এর বেড়া মেরামতে ৪৫০০ টাকা দিলাম"></textarea>
+      <div class="examples" aria-label="Examples">
+        <button type="button" class="chip" (click)="aiText.set('paid 12000 electricity bill for June')">paid 12000 electricity bill for June</button>
+        <button type="button" class="chip" (click)="aiText.set('মুরগির খাবার ১২০০০ টাকা')">মুরগির খাবার ১২০০০ টাকা</button>
+        <button type="button" class="chip" (click)="aiText.set('bought a new water pump 22000 tk')">bought a new water pump 22000 tk</button>
+      </div>
+      <div class="ai-actions">
+        <button type="button" class="btn primary" (click)="makeDraft()" [disabled]="drafting() || aiText().trim().length < 3">
+          @if (drafting()) { <span class="spinner" aria-hidden="true"></span> }
+          Fill the form
+        </button>
+        @if (draftError(); as message) { <span class="field-error" role="alert">{{ message }}</span> }
+      </div>
+
+      @if (draft(); as d) {
+        <div class="draft-note" role="status">
+          <div class="row small">
+            <span class="badge accent">{{ confidenceLabel(d) }}</span>
+            <span class="muted">Check the highlighted fields, then save.</span>
+            <button type="button" class="btn small ghost" (click)="dismissDraft()">Dismiss</button>
+          </div>
+          @if (d.warnings.length > 0) {
+            <div class="alert warn">
+              <ul>@for (w of d.warnings; track w) { <li>{{ w }}</li> }</ul>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="card panel" aria-labelledby="add-h">
+      <h2 id="add-h">New expense</h2>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack">
+        <div class="form-grid">
+          <div class="field">
+            <label for="e-amount">Amount (৳)</label>
+            <input id="e-amount" type="number" step="0.01" min="0" class="input" formControlName="amount"
+                   [class.invalid]="form.controls.amount.invalid && form.controls.amount.touched" [class.low]="isLow('amount')" />
+            @if (form.controls.amount.invalid && form.controls.amount.touched) { <span class="field-error">Enter an amount above zero.</span> }
+            @if (isLow('amount')) { <span class="hint-low">Not sure about this amount</span> }
+          </div>
+          <div class="field">
+            <label for="e-cat">Category</label>
+            <select id="e-cat" class="input" formControlName="category" [class.low]="isLow('category')">
+              @for (c of categories(); track c.key) { <option [value]="c.key">{{ c.english }} · {{ c.bangla }}</option> }
+            </select>
+            @if (isLow('category')) { <span class="hint-low">Guessed from the text</span> }
+          </div>
+          <div class="field">
+            <label for="e-date">Date paid</label>
+            <input id="e-date" type="date" class="input" formControlName="expenseDate" [class.low]="isLow('date')" />
+          </div>
+          <div class="field">
+            <label for="e-nature">Type</label>
+            <select id="e-nature" class="input" formControlName="nature" [class.low]="isLow('nature')">
+              @for (n of natures; track n) { <option [value]="n">{{ n === 'NonFarm' ? 'Non-farm' : n }}</option> }
+            </select>
+            <span class="hint">{{ natureHelp[nature()] }}</span>
+          </div>
+        </div>
+
+        @if (nature() === 'Operating') {
+          <div class="form-grid">
+            <div class="field">
+              <label for="e-scope">Who benefits</label>
+              <select id="e-scope" class="input" formControlName="scope" [class.low]="isLow('scope')">
+                @for (s of scopes; track s) { <option [value]="s">{{ s === 'Farm' ? 'Whole farm' : s }}</option> }
+              </select>
+              <span class="hint">{{ scopeHelp[scope()] }}</span>
+            </div>
+
+            @if (scope() === 'Enterprise') {
+              <div class="field">
+                <label for="e-ent">Enterprise</label>
+                <select id="e-ent" class="input" formControlName="enterprise">
+                  @for (e of enterprises; track e) { <option [value]="e">{{ e }}</option> }
+                </select>
+              </div>
+            }
+            @if (scope() === 'Unit') {
+              <div class="field">
+                <label for="e-unit">Pond, shed or plot</label>
+                <select id="e-unit" class="input" formControlName="unitId" [class.low]="isLow('scope')">
+                  <option value="">Choose...</option>
+                  @for (u of activeUnits(); track u.id) { <option [value]="u.id">{{ u.name }}</option> }
+                </select>
+              </div>
+            }
+            @if (scope() === 'Cycle') {
+              <div class="field">
+                <label for="e-cycle">Cycle</label>
+                <select id="e-cycle" class="input" formControlName="cycleId">
+                  <option value="">Choose...</option>
+                  @for (c of activeCycles(); track c.id) { <option [value]="c.id">{{ c.name }} ({{ c.unitName }})</option> }
+                </select>
+              </div>
+            }
+            @if (scope() !== 'Cycle') {
+              <div class="field">
+                <label for="e-method">Share by</label>
+                <select id="e-method" class="input" formControlName="method">
+                  @for (m of methods; track m) { <option [value]="m">{{ m === 'HeadCount' ? 'Head count' : m === 'Equal' ? 'Equal shares' : 'Area' }}</option> }
+                </select>
+              </div>
+            }
+          </div>
+
+          <div class="row">
+            <label class="row small">
+              <input type="checkbox" formControlName="spread" /> This covers a period (for example a monthly bill)
+            </label>
+          </div>
+          @if (spread()) {
+            <div class="form-grid">
+              <div class="field">
+                <label for="e-from">Covers from</label>
+                <input id="e-from" type="date" class="input" formControlName="coverageStart" />
+              </div>
+              <div class="field">
+                <label for="e-to">Covers to</label>
+                <input id="e-to" type="date" class="input" formControlName="coverageEnd" />
+              </div>
+            </div>
+          }
+        }
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="e-vendor">Paid to (optional)</label>
+            <input id="e-vendor" class="input" formControlName="vendor" maxlength="120" />
+          </div>
+          <div class="field span-2">
+            <label for="e-note">Note (optional)</label>
+            <input id="e-note" class="input" formControlName="note" maxlength="500" />
+          </div>
+        </div>
+
+        <div class="row">
+          <button type="submit" class="btn primary" [disabled]="saving()">
+            @if (saving()) { <span class="spinner" aria-hidden="true"></span> }
+            Save expense
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card panel" aria-labelledby="list-h">
+      <div class="panel-head"><h2 id="list-h">Expense register</h2><span class="muted small">{{ total() }} entries</span></div>
+
+      <form class="filters" [formGroup]="filter" (ngSubmit)="applyFilter()">
+        <div class="field">
+          <label for="f-cat">Category</label>
+          <select id="f-cat" class="input" formControlName="category">
+            <option value="">All</option>
+            @for (c of categories(); track c.key) { <option [value]="c.key">{{ c.english }}</option> }
+          </select>
+        </div>
+        <div class="field"><label for="f-from">From</label><input id="f-from" type="date" class="input" formControlName="from" /></div>
+        <div class="field"><label for="f-to">To</label><input id="f-to" type="date" class="input" formControlName="to" /></div>
+        <button type="submit" class="btn">Filter</button>
+      </form>
+
+      @if (loading()) {
+        <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading...</p>
+      } @else if (expenses().length === 0) {
+        <div class="empty">
+          <strong>No expenses found</strong>
+          <span>Add the first one above, or widen the filter.</span>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Date</th><th>Category</th><th>For</th><th>Paid to</th><th class="num">Amount</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (e of expenses(); track e.id) {
+                <tr>
+                  <td>{{ niceDate(e.expenseDate) }}</td>
+                  <td>
+                    {{ categoryName(e.category) }}
+                    @if (e.nature !== 'Operating') { <span class="badge warn">{{ e.nature === 'NonFarm' ? 'Non-farm' : e.nature }}</span> }
+                    @if (e.adjustsId) { <span class="sub adjusts">Adjustment{{ e.note ? ': ' + e.note : '' }}</span> }
+                  </td>
+                  <td>
+                    {{ target(e) }}
+                    @if (period(e); as p) { <span class="sub">{{ p }}</span> }
+                  </td>
+                  <td>{{ e.vendor ?? '-' }}</td>
+                  <td class="num" [class.neg]="e.amount < 0">{{ taka(e.amount) }}</td>
+                  <td class="right">
+                    <button type="button" class="btn small ghost" (click)="showSplit(e)">How was this split?</button>
+                    @if (!e.adjustsId) { <button type="button" class="btn small ghost" (click)="openAdjust(e)">Adjust</button> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button type="button" class="btn small" (click)="go(-1)" [disabled]="page() <= 1">Previous</button>
+          <span class="muted small">Page {{ page() }} of {{ pages() }}</span>
+          <button type="button" class="btn small" (click)="go(1)" [disabled]="page() >= pages()">Next</button>
+        </div>
+      }
+    </section>
+  </div>
+}
+
+<dialog #allocDialog class="modal" aria-labelledby="alloc-h">
+  <div class="modal-body">
+    <h2 id="alloc-h">How was this split?</h2>
+    @if (allocation() === 'loading') {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> Working it out...</p>
+    }
+    @if (loaded(); as a) {
+      <p>{{ a.explanation }}</p>
+      @if (a.lines.length > 0) {
+        <div class="table-wrap">
+          <table class="table split-lines">
+            <thead><tr><th>Charged to</th><th class="num">Days</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              @for (l of a.lines; track $index) {
+                <tr>
+                  <td>@if (l.isIdle) { <em>Idle overhead (no cycle running)</em> } @else { {{ l.cycleName }} }</td>
+                  <td class="num">{{ l.days || '-' }}</td>
+                  <td class="num">{{ taka(l.amount) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot><tr><th>Total</th><th></th><th class="num">{{ taka(a.allocatedTotal) }}</th></tr></tfoot>
+          </table>
+        </div>
+      }
+    }
+    <div class="modal-actions"><button type="button" class="btn" (click)="allocDialog.close()">Close</button></div>
+  </div>
+</dialog>
+
+<dialog #adjustDialog class="modal" aria-labelledby="adj-h">
+  <form class="modal-body" [formGroup]="adjustForm" (ngSubmit)="confirmAdjust()" novalidate>
+    <h2 id="adj-h">Adjust an expense</h2>
+    <p class="muted">
+      Entries are never edited, so your history stays trustworthy. An adjustment adds a correction on top of the original
+      {{ taka(adjustTarget()?.amount) }}.
+    </p>
+    @if (adjustError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    <div class="field">
+      <label for="a-delta">Change (use a minus for a refund)</label>
+      <input id="a-delta" type="number" step="0.01" class="input" formControlName="delta" />
+    </div>
+    <div class="field">
+      <label for="a-note">Reason (optional)</label>
+      <input id="a-note" class="input" formControlName="note" maxlength="500" />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="adjustDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">Record adjustment</button>
+    </div>
+  </form>
+</dialog>

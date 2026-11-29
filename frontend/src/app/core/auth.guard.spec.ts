@@ -3,14 +3,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { authGuard, guestGuard } from './auth.guard';
+import { authGuard, financeGuard, guestGuard } from './auth.guard';
 
-function run(guard: typeof authGuard, authenticated: boolean) {
+function run(guard: typeof authGuard, authenticated: boolean, finance = true) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideHttpClient(),
-      { provide: AuthService, useValue: { isAuthenticated: signal(authenticated) } },
+      { provide: AuthService, useValue: { isAuthenticated: signal(authenticated), canSeeFinance: signal(finance) } },
     ],
   });
   return TestBed.runInInjectionContext(() => guard({} as never, {} as never));
@@ -33,5 +33,14 @@ describe('route guards', () => {
 
   it('guestGuard allows anonymous users', () => {
     expect(run(guestGuard, false)).toBe(true);
+  });
+
+  it('financeGuard sends workers to the cycles page', () => {
+    const result = run(financeGuard, true, false) as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/cycles');
+  });
+
+  it('financeGuard lets owners and managers through', () => {
+    expect(run(financeGuard, true, true)).toBe(true);
   });
 });

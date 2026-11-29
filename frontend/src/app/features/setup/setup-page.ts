@@ -1,0 +1,135 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { describeError } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
+import { FarmApi } from '../../core/farm-api.service';
+import { FarmContext } from '../../core/farm-context.service';
+import { ProductionUnit, TeamMember, UNIT_TYPES, UnitType } from '../../core/models';
+
+@Component({
+  selector: 'app-setup-page',
+  imports: [ReactiveFormsModule],
+  templateUrl: './setup-page.html',
+  styleUrl: './setup-page.scss',
+})
+export class SetupPage {
+  private readonly api = inject(FarmApi);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  protected readonly auth = inject(AuthService);
+  protected readonly farm = inject(FarmContext);
+
+  protected readonly unitTypes = UNIT_TYPES;
+  protected readonly units = signal<ProductionUnit[]>([]);
+  protected readonly team = signal<TeamMember[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly unitsLoading = signal(false);
+
+  protected readonly farmForm = this.fb.group({
+    name: ['', [Validators.required, Validators.maxLength(120)]],
+    location: ['', Validators.maxLength(200)],
+  });
+
+  protected readonly unitForm = this.fb.group({
+    name: ['', [Validators.required, Validators.maxLength(100)]],
+    type: ['Pond' as UnitType],
+    area: [null as number | null, [Validators.min(0.001)]],
+  });
+
+  protected readonly memberForm = this.fb.group({
+    displayName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    role: ['Worker' as 'Manager' | 'Worker'],
+  });
+
+  protected readonly selectedFarm = this.farm.selected;
+  protected readonly activeUnits = computed(() => this.units().filter((u) => !u.isArchived));
+
+  constructor() {
+    effect(() => {
+      const id = this.farm.selected()?.id;
+      untracked(() => this.loadUnits(id));
+    });
+    if (this.auth.isOwner()) this.loadTeam();
+  }
+
+  private loadUnits(farmId: string | undefined): void {
+    if (!farmId) {
+      this.units.set([]);
+      return;
+    }
+    this.unitsLoading.set(true);
+    this.api.units(farmId).subscribe({
+      next: (u) => {
+        this.units.set(u);
+        this.unitsLoading.set(false);
+      },
+      error: (e) => {
+        this.error.set(describeError(e));
+        this.unitsLoading.set(false);
+      },
+    });
+  }
+
+  private loadTeam(): void {
+    this.api.team().subscribe({ next: (t) => this.team.set(t), error: (e) => this.error.set(describeError(e)) });
+  }
+
+  protected addFarm(): void {
+    if (this.farmForm.invalid) return this.farmForm.markAllAsTouched();
+    const { name, location } = this.farmForm.getRawValue();
+    this.run(this.api.createFarm(name.trim(), location.trim() || null), (created) => {
+      this.farmForm.reset({ name: '', location: '' });
+      this.farm.farms.update((f) => [...f, created]);
+      this.farm.select(created.id);
+    });
+  }
+
+  protected addUnit(): void {
+    const farm = this.farm.selected();
+    if (!farm) return;
+    if (this.unitForm.invalid) return this.unitForm.markAllAsTouched();
+    const { name, type, area } = this.unitForm.getRawValue();
+    this.run(this.api.createUnit({ farmId: farm.id, name: name.trim(), type, area: area || null }), (created) => {
+      this.unitForm.reset({ name: '', type, area: null });
+      this.units.update((u) => [...u, created]);
+    });
+  }
+
+  protected archive(unit: ProductionUnit): void {
+    this.run(this.api.archiveUnit(unit.id), () =>
+      this.units.update((all) => all.map((u) => (u.id === unit.id ? { ...u, isArchived: true } : u))),
+    );
+  }
+
+  protected addMember(): void {
+    if (this.memberForm.invalid) return this.memberForm.markAllAsTouched();
+    const value = this.memberForm.getRawValue();
+    this.run(this.api.addMember({ ...value, displayName: value.displayName.trim() }), (member) => {
+      this.memberForm.reset({ displayName: '', email: '', password: '', role: value.role });
+      this.team.update((t) => [...t, member]);
+    });
+  }
+
+  protected invalid(form: { controls: Record<string, { invalid: boolean; touched: boolean }> }, name: string): boolean {
+    const c = form.controls[name];
+    return c.invalid && c.touched;
+  }
+
+  private run<T>(request: Observable<T>, done: (value: T) => void): void {
+    this.busy.set(true);
+    this.error.set(null);
+    request.subscribe({
+      next: (value) => {
+        done(value);
+        this.busy.set(false);
+      },
+      error: (e: unknown) => {
+        this.error.set(describeError(e));
+        this.busy.set(false);
+      },
+    });
+  }
+}

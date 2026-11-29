@@ -2,8 +2,8 @@
 
 .topbar {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px clamp(16px, 4vw, 40px);
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px clamp(16px, 4vw, 40px);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
@@ -15,7 +15,33 @@
   span { color: var(--text); }
 }
 
-.session { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.who { color: var(--muted); max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.farm-select { margin-left: auto; min-width: 0; select { min-width: 140px; max-width: 220px; padding: 6px 10px; } }
 
-main { padding: clamp(16px, 4vw, 40px); max-width: 1000px; margin: 0 auto; }
+.session {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  &:first-child { margin-left: auto; }
+}
+.farm-select + .session { margin-left: 0; }
+.who {
+  color: var(--muted); max-width: 30vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  small { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+}
+
+.tabs {
+  display: flex; gap: 4px; overflow-x: auto;
+  padding: 0 clamp(16px, 4vw, 40px);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  a {
+    padding: 11px 14px; color: var(--muted); text-decoration: none; font-weight: 600; white-space: nowrap;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    &:hover { color: var(--text); }
+    &.active { color: var(--accent); border-bottom-color: var(--accent); }
+  }
+}
+
+main { padding: clamp(16px, 3vw, 32px); max-width: 1120px; margin: 0 auto; }
+
+@media (max-width: 600px) {
+  .who { display: none; }
+  .farm-select select { min-width: 110px; }
+}

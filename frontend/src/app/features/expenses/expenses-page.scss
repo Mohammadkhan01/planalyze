@@ -1,0 +1,15 @@
+.ai { padding: 18px; display: grid; gap: 12px; border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 70%); }
+.ai textarea { min-height: 64px; }
+.ai-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.examples { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px dashed var(--border); border-radius: 999px; background: var(--surface); padding: 3px 10px; font-size: 12px; cursor: pointer; color: var(--muted); &:hover { color: var(--text); border-color: var(--accent); } }
+.draft-note { display: grid; gap: 6px; }
+.low .input, .input.low { border-color: var(--warn); background: var(--warn-soft); }
+.hint-low { color: var(--warn); font-size: 12px; }
+.span-2 { grid-column: span 2; }
+@media (max-width: 520px) { .span-2 { grid-column: auto; } }
+.filters { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: end; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sub { display: block; color: var(--muted); font-size: 12px; }
+.adjusts { color: var(--muted); font-style: italic; }
+.split-lines td, .split-lines th { padding: 8px 10px; }
