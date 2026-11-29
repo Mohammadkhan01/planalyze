@@ -1,72 +1,72 @@
 <div class="page-head">
   <div>
-    <h1>Daily operations</h1>
-    <p>What it costs to run the farm day to day, and where each cycle is heading.</p>
+    <h1>{{ 'Daily operations' | t }}</h1>
+    <p>{{ 'What it costs to run the farm day to day, and where each cycle is heading.' | t }}</p>
   </div>
   <form class="when" [formGroup]="dateForm" (ngSubmit)="reload()">
     <div class="field">
-      <label for="op-date">Day</label>
+      <label for="op-date">{{ 'Day' | t }}</label>
       <input id="op-date" type="date" class="input" formControlName="date" [max]="maxDate" (change)="reload()" />
     </div>
-    @if (!isToday()) { <button type="button" class="btn" (click)="goToday()">Back to today</button> }
+    @if (!isToday()) { <button type="button" class="btn" (click)="goToday()">{{ 'Back to today' | t }}</button> }
   </form>
 </div>
 
 @if (farm.loaded() && farm.farms().length === 0) {
   <div class="card empty">
-    <strong>Add a farm to get started</strong>
-    <a class="btn primary" routerLink="/setup">Go to Setup</a>
+    <strong>{{ 'Add a farm to get started' | t }}</strong>
+    <a class="btn primary" routerLink="/setup">{{ 'Go to Setup' | t }}</a>
   </div>
 } @else {
   <div class="stack">
-    @if (error(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
-    @if (loading() && !ops()) { <p class="muted"><span class="spinner" aria-hidden="true"></span> Working it out...</p> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    @if (loading() && !ops()) { <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Working it out...' | t }}</p> }
 
     @if (ops(); as o) {
       <section class="card panel" aria-labelledby="sum-h">
-        <h2 id="sum-h">{{ isToday() ? 'Today' : longDate(o.date) }}</h2>
+        <h2 id="sum-h">{{ isToday() ? ('Today' | t) : longDate(o.date) }}</h2>
         <p class="summary-line">{{ summary() }}</p>
       </section>
 
       <div class="grid three" aria-live="polite">
         <div class="stat card">
-          <span class="label">Running cost {{ isToday() ? 'today' : 'that day' }}</span>
+          <span class="label">{{ (isToday() ? 'Running cost today' : 'Running cost that day') | t }}</span>
           <span class="value">{{ taka(o.costToday) }}</span>
           <span class="hint">
-            @if (costVsAverage(); as d) { {{ Math.abs(d) }}% {{ d > 0 ? 'above' : 'below' }} the 14-day average · }
-            {{ taka(o.paidToday) }} paid out
+            @if (costVsAverage(); as d) { {{ (d > 0 ? '{n}% above the 14-day average' : '{n}% below the 14-day average') | t:{ n: Math.abs(d) } }} · }
+            {{ '{amount} paid out' | t:{ amount: taka(o.paidToday) } }}
           </span>
         </div>
         <div class="stat card">
-          <span class="label">Average per day (14 days)</span>
+          <span class="label">{{ 'Average per day (14 days)' | t }}</span>
           <span class="value">{{ taka(o.avgDailyCost) }}</span>
-          @if (o.idleCostToday > 0) { <span class="hint">{{ taka(o.idleCostToday) }} of today was idle overhead</span> }
+          @if (o.idleCostToday > 0) { <span class="hint">{{ '{amount} of today was idle overhead' | t:{ amount: taka(o.idleCostToday) } }}</span> }
         </div>
         <div class="stat card">
-          <span class="label">Profit this month so far</span>
+          <span class="label">{{ 'Profit this month so far' | t }}</span>
           <span class="value" [class.pos]="o.monthProfit > 0" [class.neg]="o.monthProfit < 0">{{ taka(o.monthProfit) }}</span>
-          <span class="hint">{{ taka(o.monthRevenue) }} in, {{ taka(o.monthCost) }} out</span>
+          <span class="hint">{{ '{in} in, {out} out' | t:{ in: taka(o.monthRevenue), out: taka(o.monthCost) } }}</span>
         </div>
         <div class="stat card">
-          <span class="label">Projected profit</span>
+          <span class="label">{{ 'Projected profit' | t }}</span>
           @if (o.projectedProfit !== null) {
             <span class="value" [class.pos]="o.projectedProfit > 0" [class.neg]="o.projectedProfit < 0">{{ taka(o.projectedProfit) }}</span>
-            <span class="hint">If {{ o.cyclesWithForecast }} forecast {{ o.cyclesWithForecast === 1 ? 'cycle finishes' : 'cycles finish' }} as planned</span>
+            <span class="hint">{{ (o.cyclesWithForecast === 1 ? 'If {n} forecast cycle finishes as planned' : 'If {n} forecast cycles finish as planned') | t:{ n: o.cyclesWithForecast } }}</span>
           } @else {
             <span class="value muted">-</span>
-            <span class="hint">Set forecasts on your cycles to see this</span>
+            <span class="hint">{{ 'Set forecasts on your cycles to see this' | t }}</span>
           }
         </div>
         <div class="stat card">
-          <span class="label">Sold {{ isToday() ? 'today' : 'that day' }}</span>
+          <span class="label">{{ (isToday() ? 'Sold today' : 'Sold that day') | t }}</span>
           <span class="value">{{ taka(o.revenueToday) }}</span>
         </div>
       </div>
 
       <section class="card panel" aria-labelledby="chart-h">
         <div class="panel-head">
-          <h2 id="chart-h">Last 14 days</h2>
-          <div class="legend"><span><i style="background: var(--warn)"></i>Running cost</span><span><i style="background: var(--success)"></i>Sales</span></div>
+          <h2 id="chart-h">{{ 'Last 14 days' | t }}</h2>
+          <div class="legend"><span><i style="background: var(--warn)"></i>{{ 'Running cost' | t }}</span><span><i style="background: var(--success)"></i>{{ 'Sales' | t }}</span></div>
         </div>
         <div class="chart" role="img" [attr.aria-label]="'Daily running cost and sales for the 14 days up to ' + longDate(o.date)">
           <div class="cols">
@@ -85,56 +85,56 @@
         </div>
       </section>
 
-      <h2 class="visually-hidden">How each cycle is going</h2>
+      <h2 class="visually-hidden">{{ 'How each cycle is going' | t }}</h2>
       @if (groups().length === 0) {
         <div class="card empty">
-          <strong>Nothing was running</strong>
-          <span>Start a cycle under Activities to track its daily cost and projected profit.</span>
-          <a class="btn primary" routerLink="/activity">Open Activities</a>
+          <strong>{{ 'Nothing was running' | t }}</strong>
+          <span>{{ 'Start a cycle under Activities to track its daily cost and projected profit.' | t }}</span>
+          <a class="btn primary" routerLink="/activity">{{ 'Open Activities' | t }}</a>
         </div>
       }
 
       @for (g of groups(); track g.info.slug) {
-        <h3 class="group-title"><a [routerLink]="['/activity', g.info.slug]">{{ g.info.label }}</a></h3>
+        <h3 class="group-title"><a [routerLink]="['/activity', g.info.slug]">{{ g.info.label | t }}</a></h3>
         @for (r of g.rows; track r.cycleId) {
           <article class="card cycle">
             <div class="cycle-top">
               <div>
                 <h3>{{ r.name }}</h3>
-                <span class="meta">{{ r.unitName }} · day {{ r.daysRunning }}</span>
+                <span class="meta">{{ r.unitName }} · {{ 'day {n}' | t:{ n: r.daysRunning } }}</span>
               </div>
-              <span class="badge" [ngClass]="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
+              <span class="badge" [ngClass]="statusClass(r.status)">{{ statusLabel(r.status) | t }}</span>
             </div>
             <div class="metrics">
-              <div class="metric"><span class="k">Cost today</span><span class="v">{{ taka(r.costToday) }}</span><span class="h">{{ taka(r.avgDailyCost) }} a day lately</span></div>
-              <div class="metric"><span class="k">Spent so far</span><span class="v">{{ taka(r.costToDate) }}</span></div>
-              <div class="metric"><span class="k">Earned so far</span><span class="v">{{ taka(r.revenueToDate) }}</span></div>
+              <div class="metric"><span class="k">{{ 'Cost today' | t }}</span><span class="v">{{ taka(r.costToday) }}</span><span class="h">{{ '{amount} a day lately' | t:{ amount: taka(r.avgDailyCost) } }}</span></div>
+              <div class="metric"><span class="k">{{ 'Spent so far' | t }}</span><span class="v">{{ taka(r.costToDate) }}</span></div>
+              <div class="metric"><span class="k">{{ 'Earned so far' | t }}</span><span class="v">{{ taka(r.revenueToDate) }}</span></div>
               <div class="metric">
-                <span class="k">Profit so far</span>
+                <span class="k">{{ 'Profit so far' | t }}</span>
                 <span class="v" [class.pos]="r.profitToDate > 0" [class.neg]="r.profitToDate < 0">{{ taka(r.profitToDate) }}</span>
               </div>
               <div class="metric">
-                <span class="k">Projected profit</span>
+                <span class="k">{{ 'Projected profit' | t }}</span>
                 @if (r.projectedProfit !== null) {
                   <span class="v" [class.pos]="r.projectedProfit > 0" [class.neg]="r.projectedProfit < 0">{{ taka(r.projectedProfit) }}</span>
-                  <span class="h">{{ taka(r.projectedRevenue) }} sales − {{ taka(r.projectedCost) }} cost</span>
+                  <span class="h">{{ '{sales} sales − {cost} cost' | t:{ sales: taka(r.projectedRevenue), cost: taka(r.projectedCost) } }}</span>
                 } @else {
                   <span class="v muted">-</span>
-                  <span class="h"><a [routerLink]="['/activity', g.info.slug]">Set a forecast</a></span>
+                  <span class="h"><a [routerLink]="['/activity', g.info.slug]">{{ 'Set a forecast' | t }}</a></span>
                 }
               </div>
             </div>
             <div class="timeline">
               @if (progress(r); as p) {
-                <div class="bar" role="progressbar" [attr.aria-valuenow]="p" aria-valuemin="0" aria-valuemax="100" aria-label="Time elapsed"><span [style.width.%]="p"></span></div>
+                <div class="bar" role="progressbar" [attr.aria-valuenow]="p" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Time elapsed' | t"><span [style.width.%]="p"></span></div>
                 <span>
-                  @if (r.pastExpectedEnd) { Past the expected end ({{ niceDate(r.expectedEndDate) }}). }
-                  @else { {{ r.daysRemaining }} days to go until {{ niceDate(r.expectedEndDate) }}. }
+                  @if (r.pastExpectedEnd) { {{ 'Past the expected end ({date}).' | t:{ date: niceDate(r.expectedEndDate) } }} }
+                  @else { {{ '{n} days to go until {date}.' | t:{ n: r.daysRemaining, date: niceDate(r.expectedEndDate) } }} }
                 </span>
               }
               @if (r.costTrendPercent !== null && Math.abs(r.costTrendPercent) >= 5) {
                 <span [class.up]="r.costTrendPercent > 0" [class.down]="r.costTrendPercent < 0">
-                  Daily cost is {{ r.costTrendPercent > 0 ? 'up' : 'down' }} {{ Math.abs(r.costTrendPercent) }}% on the week before.
+                  {{ (r.costTrendPercent > 0 ? 'Daily cost is up {n}% on the week before.' : 'Daily cost is down {n}% on the week before.') | t:{ n: Math.abs(r.costTrendPercent) } }}
                 </span>
               }
             </div>
@@ -143,8 +143,7 @@
       }
 
       <p class="muted small">
-        Running cost spreads each expense over the days it covers and over the cycles it served. Projected profit adds the
-        recent daily running cost for the days left to what has been spent, and compares it with the sales you expect.
+        {{ 'Running cost spreads each expense over the days it covers and over the cycles it served. Projected profit adds the recent daily running cost for the days left to what has been spent, and compares it with the sales you expect.' | t }}
       </p>
     }
   </div>

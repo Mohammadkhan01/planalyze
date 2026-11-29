@@ -1,70 +1,71 @@
 <section class="auth card">
   <div class="intro">
-    <h1>{{ isRegister() ? 'Set up your farm business' : 'Welcome back' }}</h1>
+    <h1>{{ (isRegister() ? 'Set up your farm business' : 'Welcome back') | t }}</h1>
     <p>
       {{
-        isRegister()
+        (isRegister()
           ? 'Record each expense once. FarmOps spreads shared costs across your ponds, sheds and plots and shows what each one earned.'
-          : 'Sign in to see where your money went and what it earned.'
+          : 'Sign in to see where your money went and what it earned.')
+          | t
       }}
     </p>
   </div>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (error(); as message) {
-      <div class="alert error" role="alert">{{ message }}</div>
+      <div class="alert error" role="alert">{{ message | t }}</div>
     }
 
     @if (isRegister()) {
       <div class="field">
-        <label for="businessName">Farm or business name</label>
+        <label for="businessName">{{ 'Farm or business name' | t }}</label>
         <input id="businessName" class="input" formControlName="businessName" autocomplete="organization"
                [class.invalid]="showError('businessName')" />
         @if (showError('businessName')) {
-          <span class="field-error">Enter a business name (2 to 120 characters).</span>
+          <span class="field-error">{{ 'Enter a business name (2 to 120 characters).' | t }}</span>
         }
       </div>
 
       <div class="field">
-        <label for="displayName">Your name</label>
+        <label for="displayName">{{ 'Your name' | t }}</label>
         <input id="displayName" class="input" formControlName="displayName" autocomplete="name"
                [class.invalid]="showError('displayName')" />
         @if (showError('displayName')) {
-          <span class="field-error">Enter your name (2 to 100 characters).</span>
+          <span class="field-error">{{ 'Enter your name (2 to 100 characters).' | t }}</span>
         }
       </div>
     }
 
     <div class="field">
-      <label for="email">Email</label>
+      <label for="email">{{ 'Email' | t }}</label>
       <input id="email" type="email" class="input" formControlName="email" autocomplete="email"
              [class.invalid]="showError('email')" />
       @if (showError('email')) {
-        <span class="field-error">Enter a valid email address.</span>
+        <span class="field-error">{{ 'Enter a valid email address.' | t }}</span>
       }
     </div>
 
     <div class="field">
-      <label for="password">Password</label>
+      <label for="password">{{ 'Password' | t }}</label>
       <input id="password" type="password" class="input" formControlName="password"
              [autocomplete]="isRegister() ? 'new-password' : 'current-password'"
              [class.invalid]="showError('password')" />
       @if (showError('password')) {
-        <span class="field-error">Password must be at least 8 characters.</span>
+        <span class="field-error">{{ 'Password must be at least 8 characters.' | t }}</span>
       }
     </div>
 
     <button type="submit" class="btn primary" [disabled]="submitting()">
       @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
-      {{ isRegister() ? 'Create account' : 'Sign in' }}
+      {{ (isRegister() ? 'Create account' : 'Sign in') | t }}
     </button>
   </form>
 
   <p class="switch">
     @if (isRegister()) {
-      Already have an account? <a routerLink="/login">Sign in</a>
+      {{ 'Already have an account?' | t }} <a routerLink="/login">{{ 'Sign in' | t }}</a>
     } @else {
-      New here? <a routerLink="/register">Create an account</a>
+      {{ 'New here?' | t }} <a routerLink="/register">{{ 'Create an account' | t }}</a>
     }
   </p>
 </section>

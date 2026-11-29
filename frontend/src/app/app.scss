@@ -48,6 +48,8 @@
   &.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
   svg { transition: transform .15s; color: var(--muted); &.flip { transform: rotate(180deg); } }
 }
+.lang { margin-top: auto; padding-top: 12px; .heading { margin-top: 0; } }
+.topbar-lang { margin-left: auto; width: 170px; }
 .sub { display: grid; gap: 2px; margin: 2px 0 4px 10px; padding-left: 8px; border-left: 2px solid var(--border); }
 .group { margin: 8px 8px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .child { font-weight: 500; padding: 6px 10px; }

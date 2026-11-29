@@ -1,86 +1,86 @@
 <div class="page-head">
   <div>
-    <h1>{{ farm.selected()?.name ?? 'Dashboard' }}</h1>
-    <p>Profit by cycle for the period you choose. Shared costs are already spread for you.</p>
+    <h1>{{ farm.selected()?.name ?? ('Dashboard' | t) }}</h1>
+    <p>{{ 'Profit by cycle for the period you choose. Shared costs are already spread for you.' | t }}</p>
   </div>
 </div>
 
 @if (farm.loaded() && farm.farms().length === 0) {
   <div class="card empty">
-    <strong>Welcome. Let's set up your first farm.</strong>
-    <span>Add a farm, a pond or shed, and start a cycle. Then record expenses to see profit here.</span>
-    <a class="btn primary" routerLink="/setup">Go to Setup</a>
+    <strong>{{ 'Welcome. Let\'s set up your first farm.' | t }}</strong>
+    <span>{{ 'Add a farm, a pond or shed, and start a cycle. Then record expenses to see profit here.' | t }}</span>
+    <a class="btn primary" routerLink="/setup">{{ 'Go to Setup' | t }}</a>
   </div>
 } @else {
   <div class="stack">
     <form class="range" [formGroup]="range" (ngSubmit)="reload()">
-      <div class="field"><label for="d-from">From</label><input id="d-from" type="date" class="input" formControlName="from" /></div>
-      <div class="field"><label for="d-to">To</label><input id="d-to" type="date" class="input" formControlName="to" /></div>
-      <button type="submit" class="btn primary" [disabled]="loading()">Show</button>
+      <div class="field"><label for="d-from">{{ 'From' | t }}</label><input id="d-from" type="date" class="input" formControlName="from" /></div>
+      <div class="field"><label for="d-to">{{ 'To' | t }}</label><input id="d-to" type="date" class="input" formControlName="to" /></div>
+      <button type="submit" class="btn primary" [disabled]="loading()">{{ 'Show' | t }}</button>
       <div class="presets">
-        <button type="button" class="btn small" (click)="preset('month')">This month</button>
-        <button type="button" class="btn small" (click)="preset('last')">Last month</button>
-        <button type="button" class="btn small" (click)="preset('year')">This year</button>
+        <button type="button" class="btn small" (click)="preset('month')">{{ 'This month' | t }}</button>
+        <button type="button" class="btn small" (click)="preset('last')">{{ 'Last month' | t }}</button>
+        <button type="button" class="btn small" (click)="preset('year')">{{ 'This year' | t }}</button>
       </div>
     </form>
 
-    @if (error(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
     @if (loading() && !report()) {
-      <p class="muted"><span class="spinner" aria-hidden="true"></span> Calculating...</p>
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Calculating...' | t }}</p>
     }
 
     @if (report(); as r) {
       @if (isEmpty()) {
         <div class="card empty">
-          <strong>Nothing to report for {{ niceDate(r.from) }} to {{ niceDate(r.to) }}</strong>
-          <span>Start a cycle and record expenses or sales, or try a wider period.</span>
+          <strong>{{ 'Nothing to report for {from} to {to}' | t:{ from: niceDate(r.from), to: niceDate(r.to) } }}</strong>
+          <span>{{ 'Start a cycle and record expenses or sales, or try a wider period.' | t }}</span>
           <div class="row">
-            <a class="btn" routerLink="/cycles">Cycles</a>
-            <a class="btn primary" routerLink="/expenses">Add an expense</a>
+            <a class="btn" routerLink="/cycles">{{ 'Cycles' | t }}</a>
+            <a class="btn primary" routerLink="/expenses">{{ 'Add an expense' | t }}</a>
           </div>
         </div>
       } @else {
         <div class="grid three" aria-live="polite">
-          <div class="stat card"><span class="label">Revenue</span><span class="value">{{ taka(r.revenue) }}</span></div>
+          <div class="stat card"><span class="label">{{ 'Revenue' | t }}</span><span class="value">{{ taka(r.revenue) }}</span></div>
           <div class="stat card">
-            <span class="label">Cost of cycles</span><span class="value">{{ taka(r.cycleCost) }}</span>
+            <span class="label">{{ 'Cost of cycles' | t }}</span><span class="value">{{ taka(r.cycleCost) }}</span>
           </div>
           <div class="stat card">
-            <span class="label">Idle overhead</span><span class="value" [class.idle]="r.idleOverhead > 0">{{ taka(r.idleOverhead) }}</span>
-            <span class="hint">Costs on days nothing was running</span>
+            <span class="label">{{ 'Idle overhead' | t }}</span><span class="value" [class.idle]="r.idleOverhead > 0">{{ taka(r.idleOverhead) }}</span>
+            <span class="hint">{{ 'Costs on days nothing was running' | t }}</span>
           </div>
           <div class="stat card">
-            <span class="label">Profit</span>
+            <span class="label">{{ 'Profit' | t }}</span>
             <span class="value" [class.pos]="r.profit > 0" [class.neg]="r.profit < 0">{{ taka(r.profit) }}</span>
-            <span class="hint">Revenue minus cycle cost and idle overhead</span>
+            <span class="hint">{{ 'Revenue minus cycle cost and idle overhead' | t }}</span>
           </div>
           @if (r.excludedSpending > 0) {
             <div class="stat card">
-              <span class="label">Not counted in profit</span><span class="value">{{ taka(r.excludedSpending) }}</span>
-              <span class="hint">Capital and non-farm spending</span>
+              <span class="label">{{ 'Not counted in profit' | t }}</span><span class="value">{{ taka(r.excludedSpending) }}</span>
+              <span class="hint">{{ 'Capital and non-farm spending' | t }}</span>
             </div>
           }
         </div>
 
         @if (activityGroups().length > 0) {
           <section class="stack" aria-labelledby="act-h">
-            <h2 id="act-h">By activity</h2>
+            <h2 id="act-h">{{ 'By activity' | t }}</h2>
             @for (g of activityGroups(); track g.label) {
               <div class="stack tight">
-                <h3 class="group-title">{{ g.label }}</h3>
+                <h3 class="group-title">{{ g.label | t }}</h3>
                 <div class="tiles">
                   @for (i of g.items; track i.info.slug) {
                     <a class="card tile" [routerLink]="['/activity', i.info.slug]">
                       <div class="tile-head">
-                        <strong>{{ i.info.label }}</strong>
-                        <span class="muted small">{{ i.count }} {{ i.count === 1 ? 'cycle' : 'cycles' }}</span>
+                        <strong>{{ i.info.label | t }}</strong>
+                        <span class="muted small">{{ (i.count === 1 ? '{n} cycle' : '{n} cycles') | t:{ n: i.count } }}</span>
                       </div>
                       <span class="big" [class.pos]="i.profit > 0" [class.neg]="i.profit < 0">{{ taka(i.profit) }}</span>
-                      <span class="muted small">profit</span>
+                      <span class="muted small">{{ 'profit' | t }}</span>
                       <div class="split small">
-                        <span>In {{ taka(i.revenue) }}</span>
-                        <span>Out {{ taka(i.cost) }}</span>
+                        <span>{{ 'In {amount}' | t:{ amount: taka(i.revenue) } }}</span>
+                        <span>{{ 'Out {amount}' | t:{ amount: taka(i.cost) } }}</span>
                       </div>
                     </a>
                   }
@@ -91,18 +91,18 @@
         }
 
         <section class="card panel" aria-labelledby="cyc-h">
-          <h2 id="cyc-h">By cycle</h2>
+          <h2 id="cyc-h">{{ 'By cycle' | t }}</h2>
           @if (r.cycles.length === 0) {
-            <p class="muted">No cycle was running in this period.</p>
+            <p class="muted">{{ 'No cycle was running in this period.' | t }}</p>
           } @else {
             <div class="table-wrap">
               <table class="table">
-                <thead><tr><th>Cycle</th><th>Status</th><th class="num">Revenue</th><th class="num">Cost</th><th class="num">Profit</th></tr></thead>
+                <thead><tr><th>{{ 'Cycle' | t }}</th><th>{{ 'Status' | t }}</th><th class="num">{{ 'Revenue' | t }}</th><th class="num">{{ 'Cost' | t }}</th><th class="num">{{ 'Profit' | t }}</th></tr></thead>
                 <tbody>
                   @for (c of r.cycles; track c.cycleId) {
                     <tr>
-                      <td>{{ c.name }} <span class="badge accent">{{ c.enterprise }}</span></td>
-                      <td><span class="badge" [class.good]="c.status === 'Active'">{{ c.status }}</span></td>
+                      <td>{{ c.name }} <span class="badge accent">{{ c.enterprise | t }}</span></td>
+                      <td><span class="badge" [class.good]="c.status === 'Active'">{{ c.status | t }}</span></td>
                       <td class="num">{{ taka(c.revenue) }}</td>
                       <td class="num">{{ taka(c.cost) }}</td>
                       <td class="num" [class.pos]="c.profit > 0" [class.neg]="c.profit < 0"><strong>{{ taka(c.profit) }}</strong></td>
@@ -116,11 +116,11 @@
 
         @if (r.costByCategory.length > 0) {
           <section class="card panel" aria-labelledby="cat-h">
-            <h2 id="cat-h">Where the money went</h2>
+            <h2 id="cat-h">{{ 'Where the money went' | t }}</h2>
             <div class="breakdown" role="list">
               @for (b of r.costByCategory; track b.category) {
                 <div class="breakdown-row" role="listitem">
-                  <span>{{ label(b.category) }}</span>
+                  <span>{{ label(b.category) | t }}</span>
                   <div class="bar"><span [style.width.%]="(Math.abs(b.amount) / maxCategory()) * 100"></span></div>
                   <span class="num">{{ taka(b.amount) }}</span>
                 </div>

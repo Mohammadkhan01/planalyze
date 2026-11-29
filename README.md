@@ -11,6 +11,7 @@ ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone compo
 - **Daily operations**: today's running cost against the 14-day average, a 14-day cost and sales chart, month-to-date profit, and a status for every running cycle (on track, thin margin, loss risk, or no forecast).
 - **Record expenses once**: pick who benefits (whole farm, one enterprise, one unit, or one cycle) and optionally a period, such as a monthly electricity bill.
 - **See profit**: a dashboard with profit and cost for each activity separately, a cycle P&L (revenue, direct cost, shared cost, margin, cost per head, cost by category) and a farm P&L with idle overhead. "How was this split?" explains any expense line by line.
+- **English or Bangla**: a language switch at the bottom of the left menu (and in the header on the sign-in page) changes every label, button and message, plus digits and dates, and remembers the choice in the browser.
 - **AI expense draft**: type or dictate a sentence in Bangla or English (`আজ পুকুর ২ এর বেড়া মেরামতে ৪৫০০ টাকা দিলাম`) and the form is pre-filled. Nothing is saved until you press Save.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, how shared costs are allocated, tenant isolation, SOLID/pattern mapping, and the trade-offs taken.

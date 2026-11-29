@@ -1,24 +1,24 @@
 <div class="page-head">
   <div>
-    <h1>Setup</h1>
-    <p>Your farms, the places production happens, and who can sign in.</p>
+    <h1>{{ 'Setup' | t }}</h1>
+    <p>{{ 'Your farms, the places production happens, and who can sign in.' | t }}</p>
   </div>
 </div>
 
 @if (error(); as message) {
-  <div class="alert error" role="alert">{{ message }}</div>
+  <div class="alert error" role="alert">{{ message | t }}</div>
 }
 
 <div class="stack">
   <section class="card panel" aria-labelledby="farms-h">
-    <div class="panel-head"><h2 id="farms-h">Farms</h2></div>
+    <div class="panel-head"><h2 id="farms-h">{{ 'Farms' | t }}</h2></div>
 
     @if (!farm.loaded()) {
-      <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading...</p>
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
     } @else if (farm.farms().length === 0) {
       <div class="empty">
-        <strong>Start by adding your first farm</strong>
-        <span>A farm is one site. Ponds, sheds and plots are added under it.</span>
+        <strong>{{ 'Start by adding your first farm' | t }}</strong>
+        <span>{{ 'A farm is one site. Ponds, sheds and plots are added under it.' | t }}</span>
       </div>
     } @else {
       <ul class="farm-list">
@@ -26,7 +26,7 @@
           <li>
             <strong>{{ f.name }}</strong>
             @if (f.location) { <span class="muted"> · {{ f.location }}</span> }
-            @if (f.id === selectedFarm()?.id) { <span class="badge accent">Selected</span> }
+            @if (f.id === selectedFarm()?.id) { <span class="badge accent">{{ 'Selected' | t }}</span> }
           </li>
         }
       </ul>
@@ -35,14 +35,14 @@
     @if (auth.canManageStructure()) {
       <form class="inline" [formGroup]="farmForm" (ngSubmit)="addFarm()" novalidate>
         <div class="field">
-          <label for="farm-name">Farm name</label>
+          <label for="farm-name">{{ 'Farm name' | t }}</label>
           <input id="farm-name" class="input" formControlName="name" [class.invalid]="invalid(farmForm, 'name')" />
         </div>
         <div class="field">
-          <label for="farm-loc">Location (optional)</label>
+          <label for="farm-loc">{{ 'Location (optional)' | t }}</label>
           <input id="farm-loc" class="input" formControlName="location" />
         </div>
-        <button type="submit" class="btn primary" [disabled]="busy()">Add farm</button>
+        <button type="submit" class="btn primary" [disabled]="busy()">{{ 'Add farm' | t }}</button>
       </form>
     }
   </section>
@@ -50,28 +50,28 @@
   @if (selectedFarm(); as current) {
     <section class="card panel" aria-labelledby="units-h">
       <div class="panel-head">
-        <h2 id="units-h">Ponds, sheds and plots at {{ current.name }}</h2>
+        <h2 id="units-h">{{ 'Ponds, sheds and plots at {name}' | t:{ name: current.name } }}</h2>
       </div>
 
       @if (unitsLoading()) {
-        <p class="muted"><span class="spinner" aria-hidden="true"></span> Loading...</p>
+        <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
       } @else if (activeUnits().length === 0) {
         <div class="empty">
-          <strong>No production units yet</strong>
-          <span>Add a pond, shed, herd, plot or pen. You start cycles inside them.</span>
+          <strong>{{ 'No production units yet' | t }}</strong>
+          <span>{{ 'Add a pond, shed, herd, plot or pen. You start cycles inside them.' | t }}</span>
         </div>
       } @else {
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Name</th><th>Type</th><th class="num">Area</th>@if (auth.canManageStructure()) { <th></th> }</tr></thead>
+            <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Type' | t }}</th><th class="num">{{ 'Area' | t }}</th>@if (auth.canManageStructure()) { <th></th> }</tr></thead>
             <tbody>
               @for (u of activeUnits(); track u.id) {
                 <tr>
                   <td>{{ u.name }}</td>
-                  <td>{{ u.type }}</td>
+                  <td>{{ u.type | t }}</td>
                   <td class="num">{{ u.area ?? '-' }}</td>
                   @if (auth.canManageStructure()) {
-                    <td class="right"><button type="button" class="btn small ghost danger" (click)="confirmArchive(u)" [disabled]="busy()">Archive</button></td>
+                    <td class="right"><button type="button" class="btn small ghost danger" (click)="confirmArchive(u)" [disabled]="busy()">{{ 'Archive' | t }}</button></td>
                   }
                 </tr>
               }
@@ -83,20 +83,20 @@
       @if (auth.canManageStructure()) {
         <form class="inline" [formGroup]="unitForm" (ngSubmit)="addUnit()" novalidate>
           <div class="field">
-            <label for="unit-name">Name</label>
-            <input id="unit-name" class="input" formControlName="name" placeholder="Pond 1" [class.invalid]="invalid(unitForm, 'name')" />
+            <label for="unit-name">{{ 'Name' | t }}</label>
+            <input id="unit-name" class="input" formControlName="name" [placeholder]="'Pond 1' | t" [class.invalid]="invalid(unitForm, 'name')" />
           </div>
           <div class="field">
-            <label for="unit-type">Type</label>
+            <label for="unit-type">{{ 'Type' | t }}</label>
             <select id="unit-type" class="input" formControlName="type">
-              @for (t of unitTypes; track t) { <option [value]="t">{{ t }}</option> }
+              @for (t of unitTypes; track t) { <option [value]="t">{{ t | t }}</option> }
             </select>
           </div>
           <div class="field">
-            <label for="unit-area">Area (optional)</label>
+            <label for="unit-area">{{ 'Area (optional)' | t }}</label>
             <input id="unit-area" type="number" step="any" min="0" class="input" formControlName="area" />
           </div>
-          <button type="submit" class="btn primary" [disabled]="busy()">Add unit</button>
+          <button type="submit" class="btn primary" [disabled]="busy()">{{ 'Add unit' | t }}</button>
         </form>
       }
     </section>
@@ -104,40 +104,40 @@
 
   @if (auth.isOwner()) {
     <section class="card panel" aria-labelledby="team-h">
-      <div class="panel-head"><h2 id="team-h">Team</h2></div>
+      <div class="panel-head"><h2 id="team-h">{{ 'Team' | t }}</h2></div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+          <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Role' | t }}</th></tr></thead>
           <tbody>
             @for (m of team(); track m.id) {
-              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role }}</span></td></tr>
+              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td></tr>
             }
           </tbody>
         </table>
       </div>
-      <p class="muted small">Managers see finance and manage structure. Workers see structure only and cannot open money screens.</p>
+      <p class="muted small">{{ 'Managers see finance and manage structure. Workers see structure only and cannot open money screens.' | t }}</p>
 
       <form class="inline" [formGroup]="memberForm" (ngSubmit)="addMember()" novalidate>
         <div class="field">
-          <label for="m-name">Name</label>
+          <label for="m-name">{{ 'Name' | t }}</label>
           <input id="m-name" class="input" formControlName="displayName" [class.invalid]="invalid(memberForm, 'displayName')" />
         </div>
         <div class="field">
-          <label for="m-email">Email</label>
+          <label for="m-email">{{ 'Email' | t }}</label>
           <input id="m-email" type="email" class="input" formControlName="email" [class.invalid]="invalid(memberForm, 'email')" />
         </div>
         <div class="field">
-          <label for="m-pass">Temporary password</label>
+          <label for="m-pass">{{ 'Temporary password' | t }}</label>
           <input id="m-pass" type="password" class="input" formControlName="password" autocomplete="new-password" [class.invalid]="invalid(memberForm, 'password')" />
         </div>
         <div class="field">
-          <label for="m-role">Role</label>
+          <label for="m-role">{{ 'Role' | t }}</label>
           <select id="m-role" class="input" formControlName="role">
-            <option value="Worker">Worker</option>
-            <option value="Manager">Manager</option>
+            <option value="Worker">{{ 'Worker' | t }}</option>
+            <option value="Manager">{{ 'Manager' | t }}</option>
           </select>
         </div>
-        <button type="submit" class="btn primary" [disabled]="busy()">Add member</button>
+        <button type="submit" class="btn primary" [disabled]="busy()">{{ 'Add member' | t }}</button>
       </form>
     </section>
   }

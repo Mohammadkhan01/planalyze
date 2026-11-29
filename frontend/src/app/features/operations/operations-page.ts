@@ -5,13 +5,15 @@ import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api-error';
 import { ENTERPRISE_INFO } from '../../core/enterprises';
 import { FarmApi } from '../../core/farm-api.service';
+import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { longDate, niceDate, plain, shortDay, statusClass, statusLabel, taka, today } from '../../core/format';
 import { CycleOutlook, DailyOperations } from '../../core/models';
+import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-operations-page',
-  imports: [ReactiveFormsModule, RouterLink, NgClass],
+  imports: [ReactiveFormsModule, RouterLink, NgClass, TPipe],
   templateUrl: './operations-page.html',
   styleUrl: './operations-page.scss',
 })
@@ -19,6 +21,7 @@ export class OperationsPage {
   private readonly api = inject(FarmApi);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly farm = inject(FarmContext);
+  private readonly i18n = inject(I18n);
 
   protected readonly Math = Math;
   protected readonly taka = taka;
@@ -50,15 +53,17 @@ export class OperationsPage {
     const ops = this.ops();
     if (!ops) return '';
     const rows = ops.cycles;
-    if (rows.length === 0) return 'Nothing was running on this day.';
+    const t = (key: string, params?: Record<string, number | string>) => this.i18n.t(key, params);
+    if (rows.length === 0) return t('Nothing was running on this day.');
     const count = (s: string) => rows.filter((r) => r.status === s).length;
     const parts = [
-      count('OnTrack') && `${count('OnTrack')} on track`,
-      count('Tight') && `${count('Tight')} with a thin margin`,
-      count('AtRisk') && `${count('AtRisk')} at risk of a loss`,
-      count('NoForecast') && `${count('NoForecast')} without a forecast`,
+      count('OnTrack') && t('{n} on track', { n: count('OnTrack') }),
+      count('Tight') && t('{n} with a thin margin', { n: count('Tight') }),
+      count('AtRisk') && t('{n} at risk of a loss', { n: count('AtRisk') }),
+      count('NoForecast') && t('{n} without a forecast', { n: count('NoForecast') }),
     ].filter(Boolean);
-    return `${rows.length} ${rows.length === 1 ? 'cycle' : 'cycles'} running: ${parts.join(', ')}.`;
+    const head = rows.length === 1 ? t('{n} cycle running', { n: rows.length }) : t('{n} cycles running', { n: rows.length });
+    return `${head}: ${parts.join(', ')}.`;
   });
 
   protected readonly costVsAverage = computed(() => {

@@ -1,13 +1,25 @@
-const number = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export type Lang = 'en' | 'bn';
+
+let lang: Lang = 'en';
+
+const numberFormats: Record<Lang, Intl.NumberFormat> = {
+  en: new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+  bn: new Intl.NumberFormat('bn-BD', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
+};
+const locales: Record<Lang, string> = { en: 'en-GB', bn: 'bn-BD' };
+
+/** Formatters follow the language chosen in the menu. Set by the I18n service before the view re-renders. */
+export function setFormatLanguage(next: Lang): void {
+  lang = next;
+}
 
 export function taka(value: number | null | undefined): string {
   if (value === null || value === undefined) return '-';
-  return `${value < 0 ? '-' : ''}৳${number.format(Math.abs(value))}`;
+  return `${value < 0 ? '-' : ''}৳${numberFormats[lang].format(Math.abs(value))}`;
 }
 
 export function plain(value: number | null | undefined): string {
-  return value === null || value === undefined ? '-' : number.format(value);
+  return value === null || value === undefined ? '-' : numberFormats[lang].format(value);
 }
 
 export function toIso(date: Date): string {
@@ -29,7 +41,7 @@ export function monthStart(): string {
 export function niceDate(iso: string | null | undefined): string {
   if (!iso) return '-';
   const [y, m, d] = iso.split('-').map(Number);
-  return dateFormat.format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(locales[lang], { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(y, m - 1, d));
 }
 
 export function newId(): string {
@@ -60,10 +72,10 @@ export function statusClass(status: string): string {
 
 export function longDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(locales[lang], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
 }
 
 export function shortDay(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(locales[lang], { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
 }

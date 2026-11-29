@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TPipe],
   templateUrl: './auth-page.html',
   styleUrl: './auth-page.scss',
 })

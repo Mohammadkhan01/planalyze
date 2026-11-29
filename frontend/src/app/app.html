@@ -1,23 +1,27 @@
 <header class="topbar">
   @if (auth.isAuthenticated()) {
-    <button type="button" class="menu-btn" aria-label="Open menu" [attr.aria-expanded]="navOpen()" (click)="navOpen.set(!navOpen())">
+    <button type="button" class="menu-btn" [attr.aria-label]="'Open menu' | t" [attr.aria-expanded]="navOpen()" (click)="navOpen.set(!navOpen())">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
     </button>
   }
 
-  <a class="brand" routerLink="/" aria-label="FarmOps home">
+  <a class="brand" routerLink="/" [attr.aria-label]="'FarmOps home' | t">
     <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="8" fill="currentColor" />
       <path d="M8 22c0-7 4-12 16-12 0 9-5 13-12 13m0 0c0-4 2-7 6-9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
-    <span>FarmOps</span>
+    <span>{{ 'FarmOps' | t }}</span>
   </a>
+
+  @if (!auth.isAuthenticated()) {
+    <div class="topbar-lang"><app-language-switch /></div>
+  }
 
   @if (auth.user(); as user) {
     @if (farm.farms().length > 0) {
       <label class="farm-select">
-        <span class="visually-hidden">Farm</span>
-        <select class="input" (change)="pick($event)" aria-label="Farm">
+        <span class="visually-hidden">{{ 'Farm' | t }}</span>
+        <select class="input" (change)="pick($event)" [attr.aria-label]="'Farm' | t">
           @for (f of farm.farms(); track f.id) {
             <option [value]="f.id" [selected]="f.id === farm.selected()?.id">{{ f.name }}</option>
           }
@@ -26,37 +30,37 @@
     }
 
     <div class="session">
-      <span class="who" [title]="user.email">{{ user.displayName }} <small>{{ user.role }}</small></span>
-      <button type="button" class="btn small" (click)="auth.logout()">Sign out</button>
+      <span class="who" [title]="user.email">{{ user.displayName }} <small>{{ user.role | t }}</small></span>
+      <button type="button" class="btn small" (click)="auth.logout()">{{ 'Sign out' | t }}</button>
     </div>
   }
 </header>
 
 <div class="shell" [class.signed-in]="auth.isAuthenticated()">
   @if (auth.isAuthenticated()) {
-    <button type="button" class="scrim" [class.open]="navOpen()" aria-label="Close menu" tabindex="-1" (click)="navOpen.set(false)"></button>
+    <button type="button" class="scrim" [class.open]="navOpen()" [attr.aria-label]="'Close menu' | t" tabindex="-1" (click)="navOpen.set(false)"></button>
 
-    <nav class="side" [class.open]="navOpen()" aria-label="Main">
+    <nav class="side" [class.open]="navOpen()" [attr.aria-label]="'Main' | t">
       @if (auth.canSeeFinance()) {
-        <p class="heading">Overview</p>
-        <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
-        <a class="item" routerLink="/today" routerLinkActive="active">Daily operations</a>
+        <p class="heading">{{ 'Overview' | t }}</p>
+        <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'Dashboard' | t }}</a>
+        <a class="item" routerLink="/today" routerLinkActive="active">{{ 'Daily operations' | t }}</a>
       }
 
-      <p class="heading">Farm</p>
+      <p class="heading">{{ 'Farm' | t }}</p>
       <button type="button" class="item parent" [attr.aria-expanded]="activitiesOpen()" (click)="activitiesOpen.set(!activitiesOpen())">
-        <span>Activities</span>
+        <span>{{ 'Activities' | t }}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" [class.flip]="activitiesOpen()"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" /></svg>
       </button>
       @if (activitiesOpen()) {
         <div class="sub">
-          <a class="item child" routerLink="/activity" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All activities</a>
+          <a class="item child" routerLink="/activity" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'All activities' | t }}</a>
           @for (g of groups; track g.label) {
-            <p class="group">{{ g.label }}</p>
+            <p class="group">{{ g.label | t }}</p>
             @for (e of g.items; track e.slug) {
               <a class="item child" [routerLink]="['/activity', e.slug]" routerLinkActive="active">
-                <span>{{ e.label }}</span>
-                @if (farm.runningCount(e.type) > 0) { <span class="count" [attr.aria-label]="farm.runningCount(e.type) + ' running'">{{ farm.runningCount(e.type) }}</span> }
+                <span>{{ e.label | t }}</span>
+                @if (farm.runningCount(e.type) > 0) { <span class="count" [attr.aria-label]="'{n} running' | t:{ n: farm.runningCount(e.type) }">{{ plain(farm.runningCount(e.type)) }}</span> }
               </a>
             }
           }
@@ -64,12 +68,17 @@
       }
 
       @if (auth.canSeeFinance()) {
-        <p class="heading">Money</p>
-        <a class="item" routerLink="/expenses" routerLinkActive="active">Expenses</a>
+        <p class="heading">{{ 'Money' | t }}</p>
+        <a class="item" routerLink="/expenses" routerLinkActive="active">{{ 'Expenses' | t }}</a>
       }
 
-      <p class="heading">Manage</p>
-      <a class="item" routerLink="/setup" routerLinkActive="active">Setup</a>
+      <p class="heading">{{ 'Manage' | t }}</p>
+      <a class="item" routerLink="/setup" routerLinkActive="active">{{ 'Setup' | t }}</a>
+
+      <div class="lang">
+        <p class="heading">{{ 'Language' | t }}</p>
+        <app-language-switch />
+      </div>
     </nav>
   }
 

@@ -3,18 +3,20 @@ import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { FarmApi } from '../../core/farm-api.service';
+import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { categoryLabel, newId, niceDate, taka, today } from '../../core/format';
 import {
   AllocationMethod, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   ExpenseNature, ExpenseScope, METHODS, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
 } from '../../core/models';
+import { TPipe } from '../../core/t.pipe';
 
 const LOW_CONFIDENCE = 0.6;
 
 @Component({
   selector: 'app-expenses-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TPipe],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.scss',
 })
@@ -22,6 +24,7 @@ export class ExpensesPage {
   private readonly api = inject(FarmApi);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly farm = inject(FarmContext);
+  protected readonly i18n = inject(I18n);
 
   /** Set from the query string when arriving from a cycle's "Add expense" button. */
   readonly cycleId = input<string>();
@@ -317,23 +320,25 @@ export class ExpensesPage {
   }
 
   protected categoryName(key: string): string {
-    return this.categories().find((c) => c.key === key)?.english ?? categoryLabel(key);
+    const match = this.categories().find((c) => c.key === key);
+    if (!match) return this.i18n.t(categoryLabel(key));
+    return this.i18n.lang() === 'bn' ? match.bangla : match.english;
   }
 
   protected target(e: Expense): string {
     switch (e.scope) {
-      case 'Cycle': return e.cycleName ?? 'Cycle';
-      case 'Unit': return e.unitName ?? 'Unit';
-      case 'Enterprise': return `All ${e.enterprise}`;
-      default: return 'Whole farm';
+      case 'Cycle': return e.cycleName ?? this.i18n.t('Cycle');
+      case 'Unit': return e.unitName ?? this.i18n.t('Unit');
+      case 'Enterprise': return this.i18n.t('All {name}', { name: this.i18n.t(e.enterprise ?? '') });
+      default: return this.i18n.t('Whole farm');
     }
   }
 
   protected period(e: Expense): string | null {
-    return e.coverageStart === e.coverageEnd ? null : `${niceDate(e.coverageStart)} to ${niceDate(e.coverageEnd)}`;
+    return e.coverageStart === e.coverageEnd ? null : this.i18n.t('{from} to {to}', { from: niceDate(e.coverageStart), to: niceDate(e.coverageEnd) });
   }
 
   protected confidenceLabel(d: ExpenseDraft): string {
-    return d.provider === 'heuristic' ? 'Built-in reader' : d.provider;
+    return d.provider === 'heuristic' ? this.i18n.t('Built-in reader') : d.provider;
   }
 }

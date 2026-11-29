@@ -7,10 +7,11 @@ import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { categoryLabel, monthStart, niceDate, taka, today } from '../../core/format';
 import { FarmPnl } from '../../core/models';
+import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TPipe],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })

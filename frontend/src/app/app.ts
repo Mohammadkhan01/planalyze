@@ -5,16 +5,23 @@ import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { ENTERPRISE_GROUPS } from './core/enterprises';
 import { FarmContext } from './core/farm-context.service';
+import { plain } from './core/format';
+import { I18n, LANGUAGES } from './core/i18n.service';
+import { LanguageSwitch } from './core/language-switch';
+import { TPipe } from './core/t.pipe';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, LanguageSwitch],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly farm = inject(FarmContext);
+  protected readonly i18n = inject(I18n);
+  protected readonly languages = LANGUAGES;
+  protected readonly plain = plain;
   private readonly router = inject(Router);
 
   protected readonly groups = ENTERPRISE_GROUPS;

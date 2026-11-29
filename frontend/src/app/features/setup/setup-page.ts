@@ -4,12 +4,14 @@ import { Observable } from 'rxjs';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { FarmApi } from '../../core/farm-api.service';
+import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { ProductionUnit, TeamMember, UNIT_TYPES, UnitType } from '../../core/models';
+import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-setup-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TPipe],
   templateUrl: './setup-page.html',
   styleUrl: './setup-page.scss',
 })
@@ -18,6 +20,7 @@ export class SetupPage {
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly auth = inject(AuthService);
   protected readonly farm = inject(FarmContext);
+  private readonly i18n = inject(I18n);
 
   protected readonly unitTypes = UNIT_TYPES;
   protected readonly units = signal<ProductionUnit[]>([]);
@@ -99,7 +102,7 @@ export class SetupPage {
   }
 
   protected confirmArchive(unit: ProductionUnit): void {
-    if (confirm(`Archive ${unit.name}? It disappears from the lists but its history is kept.`)) this.archive(unit);
+    if (confirm(this.i18n.t('Archive {name}? It disappears from the lists but its history is kept.', { name: unit.name }))) this.archive(unit);
   }
 
   protected archive(unit: ProductionUnit): void {

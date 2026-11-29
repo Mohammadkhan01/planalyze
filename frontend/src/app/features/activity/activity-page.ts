@@ -9,10 +9,11 @@ import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { categoryLabel, newId, niceDate, plain, statusClass, statusLabel, taka, today } from '../../core/format';
 import { Cycle, CycleOutlook, CyclePnl, ProductionUnit } from '../../core/models';
+import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-activity-page',
-  imports: [ReactiveFormsModule, RouterLink, NgClass],
+  imports: [ReactiveFormsModule, RouterLink, NgClass, TPipe],
   templateUrl: './activity-page.html',
   styleUrl: './activity-page.scss',
 })

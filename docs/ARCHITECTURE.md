@@ -68,6 +68,12 @@ SQL Server has no row-level security feature used here; isolation is enforced in
 - The model gets only the sentence plus the caller's own farms, units, active cycles and category keys.
 - `ExpenseDraftValidator` treats the output as untrusted: ids must belong to the caller's context, scope fields must be consistent, the category must be known, amounts are rounded and range-checked, dates are bounded, text is truncated, confidence is clamped, and a large amount adds a warning. The UI highlights low-confidence fields so the user reviews them.
 
+## Language (English and Bangla)
+
+The frontend uses a small translation layer instead of a framework: the English text is the key, `translations.ts` holds the Bangla, and the `t` pipe (or `I18n.t` in code) looks it up. Anything without a Bangla entry shows in English, so a new screen works before it is translated. `{name}` placeholders are filled from parameters, and numbers go through the same formatters as money and dates (`bn-BD` gives Bangla digits). The choice lives in a signal and in `localStorage`, so the whole UI updates without a reload.
+
+Known limits: messages written by the API (validation errors, some AI warnings with embedded numbers) stay in English unless they match a dictionary entry, and expense categories use the API's own Bangla names.
+
 ## SOLID in practice
 
 - **Single responsibility**: controllers translate HTTP to use-case calls; services own rules; the allocation engine only splits money; `JwtTokenService` only issues tokens.

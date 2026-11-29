@@ -6,10 +6,11 @@ import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { statusClass, statusLabel, taka } from '../../core/format';
 import { CycleOutlook, EnterpriseType } from '../../core/models';
+import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-activity-index-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TPipe],
   templateUrl: './activity-index-page.html',
   styleUrl: './activity-index-page.scss',
 })

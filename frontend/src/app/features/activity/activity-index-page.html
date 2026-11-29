@@ -1,33 +1,33 @@
 <div class="page-head">
   <div>
-    <h1>Activities</h1>
-    <p>Everything you run on {{ farm.selected()?.name ?? 'the farm' }}, grouped by what it is. Open one to manage its cycles.</p>
+    <h1>{{ 'Activities' | t }}</h1>
+    <p>{{ 'Everything you run on {farm}, grouped by what it is. Open one to manage its cycles.' | t:{ farm: farm.selected()?.name ?? ('the farm' | t) } }}</p>
   </div>
 </div>
 
 @if (farm.loaded() && farm.farms().length === 0) {
   <div class="card empty">
-    <strong>No farm yet</strong>
-    <span>Add a farm and a pond, shed or plot first.</span>
-    <a class="btn primary" routerLink="/setup">Go to Setup</a>
+    <strong>{{ 'No farm yet' | t }}</strong>
+    <span>{{ 'Add a farm and a pond, shed or plot first.' | t }}</span>
+    <a class="btn primary" routerLink="/setup">{{ 'Go to Setup' | t }}</a>
   </div>
 } @else {
   <div class="stack">
     @for (g of groups; track g.label) {
-      <h2 class="group-title">{{ g.label }}</h2>
+      <h2 class="group-title">{{ g.label | t }}</h2>
       <div class="tiles">
         @for (e of g.items; track e.slug) {
           <a class="card tile" [routerLink]="['/activity', e.slug]">
-            <h3>{{ e.label }}</h3>
-            <span class="muted small">{{ e.blurb }}</span>
+            <h3>{{ e.label | t }}</h3>
+            <span class="muted small">{{ e.blurb | t }}</span>
             @if (stat(e.type); as s) {
               @if (s.running === 0) {
-                <span class="muted">Nothing running</span>
+                <span class="muted">{{ 'Nothing running' | t }}</span>
               } @else {
-                <span class="big">{{ s.running }} running</span>
+                <span class="big">{{ '{n} running' | t:{ n: s.running } }}</span>
                 @if (auth.canSeeFinance()) {
-                  <span class="small" [class.pos]="s.profit > 0" [class.neg]="s.profit < 0">{{ taka(s.profit) }} profit so far</span>
-                  @if (s.worst) { <span class="badge bad">{{ s.worst.name }}: loss risk</span> }
+                  <span class="small" [class.pos]="s.profit > 0" [class.neg]="s.profit < 0">{{ '{amount} profit so far' | t:{ amount: taka(s.profit) } }}</span>
+                  @if (s.worst) { <span class="badge bad">{{ '{name}: loss risk' | t:{ name: s.worst.name } }}</span> }
                 }
               }
             }
