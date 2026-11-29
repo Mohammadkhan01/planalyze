@@ -39,6 +39,7 @@ export class RoutinePage {
   protected readonly error = signal<string | null>(null);
   protected readonly editing = signal<RoutineTask | null>(null);
   protected readonly manageOpen = signal(false);
+  protected readonly formError = signal<string | null>(null);
   private readonly clock = signal(new Date());
 
   protected readonly dateIso = computed(() => {
@@ -106,12 +107,14 @@ export class RoutinePage {
 
   protected startEdit(task: RoutineTask | null): void {
     this.editing.set(task);
+    this.formError.set(null);
     this.taskForm.reset(task ? { title: task.title, start: task.start, end: task.end } : { title: '', start: '06:00', end: '07:00' });
     this.manageOpen.set(true);
   }
 
   protected cancelEdit(): void {
     this.editing.set(null);
+    this.formError.set(null);
     this.taskForm.reset({ title: '', start: '06:00', end: '07:00' });
   }
 
@@ -121,11 +124,12 @@ export class RoutinePage {
     if (this.taskForm.invalid) return this.taskForm.markAllAsTouched();
     const v = this.taskForm.getRawValue();
     if (v.end <= v.start) {
-      this.error.set('The end time must be after the start time.');
+      this.formError.set('The end time must be after the start time.');
       return;
     }
     this.saving.set(true);
     this.error.set(null);
+    this.formError.set(null);
     const current = this.editing();
     const request = current
       ? this.api.updateRoutineTask(current.id, { title: v.title.trim(), start: v.start, end: v.end })
@@ -137,7 +141,7 @@ export class RoutinePage {
         this.load(farmId);
       },
       error: (e) => {
-        this.error.set(describeError(e));
+        this.formError.set(describeError(e));
         this.saving.set(false);
       },
     });

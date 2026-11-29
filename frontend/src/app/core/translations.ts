@@ -520,4 +520,7 @@ export const BN: Record<string, string> = {
   "No bill attached to this expense yet.": "এই খরচের সঙ্গে এখনো কোনো বিল যুক্ত নেই।",
   "Open {name}": "{name} খুলুন",
   "Add a bill": "বিল যোগ করুন",
+  "Payment": "পেমেন্ট",
+  "Part of the milk bill": "দুধের বিলের কিছু অংশ",
+  "Sold to {buyer}: amount {amount}, received {received}, still due {due}.": "{buyer}-কে দেওয়া হয়েছে: মোট {amount}, পেয়েছি {received}, বাকি {due}।",
 };

@@ -23,3 +23,4 @@
     &.on { background: var(--accent); color: #fff; } } }
 .totals { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip-total { padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .hide-sm { display: none; } }

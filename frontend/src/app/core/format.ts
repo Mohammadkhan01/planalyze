@@ -39,7 +39,8 @@ export function digits(text: string): string {
 export function timeOfDay(iso: string | null | undefined): string {
   if (!iso) return '-';
   const utc = /[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`;
-  return new Intl.DateTimeFormat(locales[lang], { hour: 'numeric', minute: '2-digit' }).format(new Date(utc));
+  const text = new Intl.DateTimeFormat(locales[lang], { hour: 'numeric', minute: '2-digit' }).format(new Date(utc));
+  return lang === 'bn' ? text.replace(/\bAM\b/i, 'পূর্বাহ্ণ').replace(/\bPM\b/i, 'অপরাহ্ণ') : text;
 }
 
 export function plain(value: number | null | undefined): string {

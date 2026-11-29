@@ -13,7 +13,7 @@
   </div>
 } @else {
   <div class="stack">
-    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
     @if (rows(); as list) {
@@ -33,23 +33,25 @@
             <table class="table">
               <thead>
                 <tr>
-                  <th>{{ 'Buyer' | t }}</th><th class="num">{{ 'Total sold' | t }}</th><th class="num">{{ 'Paid at sale' | t }}</th>
-                  <th class="num">{{ 'Paid later' | t }}</th><th class="num">{{ 'Still due' | t }}</th><th>{{ 'Last deal' | t }}</th><th></th>
+                  <th>{{ 'Buyer' | t }}</th><th class="num">{{ 'Total sold' | t }}</th><th class="num hide-sm">{{ 'Paid at sale' | t }}</th>
+                  <th class="num">{{ 'Paid later' | t }}</th><th class="num">{{ 'Still due' | t }}</th><th class="hide-sm">{{ 'Last deal' | t }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (b of list; track b.name) {
                   <tr>
-                    <td><strong>{{ b.name }}</strong></td>
+                    <td>
+                      <strong>{{ b.name }}</strong>
+                      <div class="actions">
+                        <button type="button" class="btn small" (click)="openStatement(b)">{{ 'Statement' | t }}</button>
+                        <button type="button" class="btn small primary" (click)="pay(b.name)">{{ 'Record payment' | t }}</button>
+                      </div>
+                    </td>
                     <td class="num">{{ taka(b.totalSold) }}</td>
-                    <td class="num">{{ taka(b.paidAtSale) }}</td>
+                    <td class="num hide-sm">{{ taka(b.paidAtSale) }}</td>
                     <td class="num">{{ taka(b.paidLater) }}</td>
                     <td class="num" [class.neg]="b.due > 0"><strong>{{ taka(b.due) }}</strong></td>
-                    <td>{{ niceDate(b.lastDealDate) }}</td>
-                    <td class="actions">
-                      <button type="button" class="btn small" (click)="openStatement(b)">{{ 'Statement' | t }}</button>
-                      <button type="button" class="btn small primary" (click)="pay(b.name)">{{ 'Record payment' | t }}</button>
-                    </td>
+                    <td class="hide-sm">{{ niceDate(b.lastDealDate) }}</td>
                   </tr>
                 }
               </tbody>
@@ -67,7 +69,7 @@
 
 <dialog #statementDialog class="modal wide" aria-labelledby="st-h">
   <div class="modal-body">
-    <h2 id="st-h">{{ 'Statement' | t }}@if (loadedStatement(); as s) { : {{ s.name }} }</h2>
+    <h2 id="st-h">{{ 'Statement' | t }}@if (loadedStatement(); as s) {: {{ s.name }}}</h2>
     @if (statement() === 'loading') {
       <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
     }
@@ -80,7 +82,7 @@
             @for (l of s.lines; track $index) {
               <tr>
                 <td>{{ niceDate(l.date) }}</td>
-                <td>{{ l.description }}</td>
+                <td>{{ describe(l) }}</td>
                 <td class="num">{{ l.kind === 'Sale' ? taka(l.amount) : '-' }}</td>
                 <td class="num">{{ l.paid > 0 ? taka(l.paid) : '-' }}</td>
                 <td class="num">{{ taka(l.dueAfter) }}</td>

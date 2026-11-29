@@ -1,4 +1,4 @@
-import { categoryLabel, niceDate, plain, taka, toIso } from './format';
+import { categoryLabel, niceDate, plain, setFormatLanguage, taka, timeOfDay, toIso } from './format';
 
 describe('format helpers', () => {
   it('formats taka with Indian digit grouping and keeps the sign in front', () => {
@@ -18,5 +18,15 @@ describe('format helpers', () => {
   it('turns category keys into readable labels', () => {
     expect(categoryLabel('NonFarm')).toBe('Non Farm');
     expect(categoryLabel('Feed')).toBe('Feed');
+  });
+
+  it('shows times without Latin AM/PM in Bangla', () => {
+    setFormatLanguage('bn');
+    try {
+      expect(timeOfDay('2026-11-29T07:06:00Z')).not.toMatch(/\b(AM|PM)\b/i);
+      expect(timeOfDay(null)).toBe('-');
+    } finally {
+      setFormatLanguage('en');
+    }
   });
 });

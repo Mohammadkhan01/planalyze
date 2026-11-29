@@ -12,7 +12,7 @@
   </div>
 } @else {
   <div class="stack">
-    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
     <section class="card panel" aria-labelledby="new-h">
@@ -96,6 +96,7 @@
               <span>{{ 'Received' | t }} <strong class="pos">{{ taka(summary().received) }}</strong></span>
               <span>{{ 'Still due' | t }} <strong [class.neg]="summary().due > 0">{{ taka(summary().due) }}</strong></span>
             </div>
+            @if (summary().due < 0) { <span class="field-error" role="alert">{{ 'The money received cannot be more than the amount for this sale.' | t }}</span> }
           </div>
         }
 
@@ -138,7 +139,7 @@
             <table class="table">
               <thead>
                 <tr>
-                  <th>{{ 'Date' | t }}</th><th>{{ 'Item' | t }}</th><th class="num">{{ 'Quantity' | t }}</th><th>{{ 'Recorded by' | t }}</th>
+                  <th>{{ 'Date' | t }}</th><th>{{ 'Item' | t }}</th><th class="num">{{ 'Quantity' | t }}</th><th class="hide-sm">{{ 'Recorded by' | t }}</th>
                   <th>{{ 'Buyer' | t }}</th>
                   @if (showMoney()) { <th class="num">{{ 'Amount' | t }}</th><th class="num">{{ 'Received' | t }}</th><th class="num">{{ 'Still due' | t }}</th> }
                 </tr>
@@ -149,7 +150,7 @@
                     <td>{{ niceDate(e.date) }}</td>
                     <td>{{ kindLabel(e) | t }} @if (e.cycleName) { <span class="muted small">· {{ e.cycleName }}</span> }</td>
                     <td class="num">{{ plain(e.quantity) }} {{ e.unit | t }}</td>
-                    <td>{{ e.recordedBy }}</td>
+                    <td class="hide-sm">{{ e.recordedBy }}</td>
                     <td>{{ e.buyer ?? '-' }}</td>
                     @if (showMoney()) {
                       <td class="num">{{ e.amount === null ? '-' : taka(e.amount) }}</td>

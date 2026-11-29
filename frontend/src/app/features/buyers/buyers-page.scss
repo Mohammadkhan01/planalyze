@@ -1,3 +1,4 @@
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .modal.wide { max-width: min(720px, 94vw); }
+@media (max-width: 640px) { .hide-sm { display: none; } }

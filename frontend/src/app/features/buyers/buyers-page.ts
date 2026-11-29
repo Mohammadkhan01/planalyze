@@ -2,9 +2,9 @@ import { Component, ElementRef, computed, effect, inject, signal, untracked, vie
 import { describeError } from '../../core/api-error';
 import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
-import { niceDate, plain, taka } from '../../core/format';
+import { digits, niceDate, plain, taka } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
-import { BuyerBalance, BuyerStatement } from '../../core/models';
+import { BuyerBalance, BuyerStatement, StatementLine } from '../../core/models';
 import { TPipe } from '../../core/t.pipe';
 import { PaymentDialog, PaymentSaved } from './payment-dialog';
 
@@ -17,7 +17,7 @@ import { PaymentDialog, PaymentSaved } from './payment-dialog';
 export class BuyersPage {
   private readonly api = inject(FarmApi);
   protected readonly farm = inject(FarmContext);
-  private readonly i18n = inject(I18n);
+  protected readonly i18n = inject(I18n);
 
   protected readonly taka = taka;
   protected readonly plain = plain;
@@ -26,7 +26,7 @@ export class BuyersPage {
   protected readonly rows = signal<BuyerBalance[] | null>(null);
   protected readonly statement = signal<BuyerStatement | 'loading' | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly notice = signal<string | null>(null);
+  protected readonly notice = signal<(() => string) | null>(null);
 
   private readonly payment = viewChild.required(PaymentDialog);
   private readonly statementDialog = viewChild.required<ElementRef<HTMLDialogElement>>('statementDialog');
@@ -46,7 +46,7 @@ export class BuyersPage {
   }
 
   protected onSaved(p: PaymentSaved): void {
-    this.notice.set(this.i18n.t('Payment of {amount} from {buyer} recorded.', { amount: taka(p.amount), buyer: p.buyer }));
+    this.notice.set(() => this.i18n.t('Payment of {amount} from {buyer} recorded.', { amount: taka(p.amount), buyer: p.buyer }));
     this.load(this.farm.selected()?.id);
   }
 
@@ -62,6 +62,15 @@ export class BuyersPage {
         this.error.set(describeError(e));
       },
     });
+  }
+
+  /** The backend sends "Milk 24 liter × 70" or a payment note; show it in the chosen language. */
+  protected describe(line: StatementLine): string {
+    if (line.kind === 'Payment') return line.description ? this.i18n.t(line.description) : this.i18n.t('Payment');
+    const match = /^(.+) ([\d.]+) (\S+) × ([\d.]+)$/.exec(line.description);
+    if (!match) return line.description;
+    const [, product, qty, unit, rate] = match;
+    return `${this.i18n.t(product)} ${digits(qty)} ${this.i18n.t(unit)} × ${digits(rate)}`;
   }
 
   protected loadedStatement(): BuyerStatement | null {

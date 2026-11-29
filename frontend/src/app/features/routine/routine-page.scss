@@ -34,3 +34,4 @@
 .edit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px;
   li { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; } }
 .btn.danger { color: var(--danger); }
+.task-form .full { flex-basis: 100%; }

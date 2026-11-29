@@ -54,7 +54,7 @@ export class CollectPage {
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly notice = signal<string | null>(null);
+  protected readonly notice = signal<(() => string) | null>(null);
   protected readonly sold = signal(false);
 
   protected readonly form = this.fb.group({
@@ -129,6 +129,7 @@ export class CollectPage {
   protected choose(kind: CollectionKind): void {
     this.kind.set(kind);
     this.error.set(null);
+    this.notice.set(null);
     this.form.patchValue({ product: '', unit: KINDS.find((k) => k.kind === kind)?.unit ?? 'unit', quantity: null });
     this.form.controls.quantity.markAsUntouched();
   }
@@ -163,6 +164,7 @@ export class CollectPage {
       if ((v.received ?? 0) > this.summary().amount) return this.fail('The money received cannot be more than the amount for this sale.');
     }
 
+    const money = this.sold() ? this.summary() : null;
     this.saving.set(true);
     this.api
       .createCollection({
@@ -182,9 +184,9 @@ export class CollectPage {
       .subscribe({
         next: (entry) => {
           this.saving.set(false);
-          this.notice.set(this.savedMessage(entry));
+          this.notice.set(this.savedMessage(entry, money));
           this.entryId = newId();
-          this.form.patchValue({ quantity: null, note: '' });
+          this.form.patchValue({ quantity: null, note: '', received: 0, ...(info.named ? { product: '' } : {}) });
           this.form.controls.quantity.markAsUntouched();
           this.load(farmId);
           this.api.collectionSuggestions(farmId).subscribe({ next: (s) => this.suggestions.set(s) });
@@ -201,7 +203,7 @@ export class CollectPage {
   }
 
   protected onPaymentSaved(p: PaymentSaved): void {
-    this.notice.set(this.i18n.t('Payment of {amount} from {buyer} recorded.', { amount: taka(p.amount), buyer: p.buyer }));
+    this.notice.set(() => this.i18n.t('Payment of {amount} from {buyer} recorded.', { amount: taka(p.amount), buyer: p.buyer }));
     const farmId = this.farm.selected()?.id;
     if (farmId) this.api.collectionSuggestions(farmId).subscribe({ next: (s) => this.suggestions.set(s) });
   }
@@ -218,19 +220,18 @@ export class CollectPage {
     this.error.set(message);
   }
 
-  private savedMessage(entry: CollectionEntry): string {
-    const base = this.i18n.t('Saved: {qty} {unit} of {name}.', {
-      qty: entry.quantity,
-      unit: this.i18n.t(entry.unit),
-      name: this.i18n.t(entry.product),
-    });
-    if (entry.buyer === null) return base;
-    const money = entry.due !== null
-      ? ' ' + this.i18n.t('{received} received, {due} still due from {buyer}.', {
-          received: taka(entry.received), due: taka(entry.due), buyer: entry.buyer,
-        })
-      : ' ' + this.i18n.t('Sold to {buyer}.', { buyer: entry.buyer });
-    return base + money;
+  private savedMessage(entry: CollectionEntry, money: { amount: number; received: number; due: number } | null): () => string {
+    return () => {
+      const base = this.i18n.t('Saved: {qty} {unit} of {name}.', {
+        qty: entry.quantity,
+        unit: this.i18n.t(entry.unit),
+        name: this.i18n.t(entry.product),
+      });
+      if (entry.buyer === null || money === null) return base;
+      return `${base} ${this.i18n.t('Sold to {buyer}: amount {amount}, received {received}, still due {due}.', {
+        buyer: entry.buyer, amount: taka(money.amount), received: taka(money.received), due: taka(money.due),
+      })}`;
+    };
   }
 
   private load(farmId: string | undefined): void {

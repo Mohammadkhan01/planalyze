@@ -100,6 +100,7 @@
             </div>
             <div class="field"><label for="t-start">{{ 'From' | t }}</label><input id="t-start" type="time" class="input" formControlName="start" /></div>
             <div class="field"><label for="t-end">{{ 'To' | t }}</label><input id="t-end" type="time" class="input" formControlName="end" /></div>
+            @if (formError(); as message) { <div class="alert error full" role="alert">{{ message | t }}</div> }
             <div class="row">
               <button type="submit" class="btn primary" [disabled]="saving()">{{ (editing() ? 'Save task' : 'Add task') | t }}</button>
               @if (editing()) { <button type="button" class="btn" (click)="cancelEdit()">{{ 'Cancel' | t }}</button> }
