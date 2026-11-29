@@ -63,6 +63,33 @@
           }
         </div>
 
+        @if (activityGroups().length > 0) {
+          <section class="stack" aria-labelledby="act-h">
+            <h2 id="act-h">By activity</h2>
+            @for (g of activityGroups(); track g.label) {
+              <div class="stack tight">
+                <h3 class="group-title">{{ g.label }}</h3>
+                <div class="tiles">
+                  @for (i of g.items; track i.info.slug) {
+                    <a class="card tile" [routerLink]="['/activity', i.info.slug]">
+                      <div class="tile-head">
+                        <strong>{{ i.info.label }}</strong>
+                        <span class="muted small">{{ i.count }} {{ i.count === 1 ? 'cycle' : 'cycles' }}</span>
+                      </div>
+                      <span class="big" [class.pos]="i.profit > 0" [class.neg]="i.profit < 0">{{ taka(i.profit) }}</span>
+                      <span class="muted small">profit</span>
+                      <div class="split small">
+                        <span>In {{ taka(i.revenue) }}</span>
+                        <span>Out {{ taka(i.cost) }}</span>
+                      </div>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+        }
+
         <section class="card panel" aria-labelledby="cyc-h">
           <h2 id="cyc-h">By cycle</h2>
           @if (r.cycles.length === 0) {

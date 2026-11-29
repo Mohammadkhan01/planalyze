@@ -35,9 +35,9 @@ describe('route guards', () => {
     expect(run(guestGuard, false)).toBe(true);
   });
 
-  it('financeGuard sends workers to the cycles page', () => {
+  it('financeGuard sends workers to the activities page', () => {
     const result = run(financeGuard, true, false) as UrlTree;
-    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/cycles');
+    expect(TestBed.inject(Router).serializeUrl(result)).toBe('/activity');
   });
 
   it('financeGuard lets owners and managers through', () => {

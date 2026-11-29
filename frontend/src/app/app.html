@@ -1,4 +1,10 @@
 <header class="topbar">
+  @if (auth.isAuthenticated()) {
+    <button type="button" class="menu-btn" aria-label="Open menu" [attr.aria-expanded]="navOpen()" (click)="navOpen.set(!navOpen())">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
+    </button>
+  }
+
   <a class="brand" routerLink="/" aria-label="FarmOps home">
     <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="8" fill="currentColor" />
@@ -11,7 +17,7 @@
     @if (farm.farms().length > 0) {
       <label class="farm-select">
         <span class="visually-hidden">Farm</span>
-        <select class="input" [value]="farm.selected()?.id" (change)="pick($event)" aria-label="Farm">
+        <select class="input" (change)="pick($event)" aria-label="Farm">
           @for (f of farm.farms(); track f.id) {
             <option [value]="f.id" [selected]="f.id === farm.selected()?.id">{{ f.name }}</option>
           }
@@ -26,17 +32,48 @@
   }
 </header>
 
-@if (auth.isAuthenticated()) {
-  <nav class="tabs" aria-label="Main">
-    @if (auth.canSeeFinance()) {
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
-      <a routerLink="/expenses" routerLinkActive="active">Expenses</a>
-    }
-    <a routerLink="/cycles" routerLinkActive="active">Cycles</a>
-    <a routerLink="/setup" routerLinkActive="active">Setup</a>
-  </nav>
-}
+<div class="shell" [class.signed-in]="auth.isAuthenticated()">
+  @if (auth.isAuthenticated()) {
+    <button type="button" class="scrim" [class.open]="navOpen()" aria-label="Close menu" tabindex="-1" (click)="navOpen.set(false)"></button>
 
-<main>
-  <router-outlet />
-</main>
+    <nav class="side" [class.open]="navOpen()" aria-label="Main">
+      @if (auth.canSeeFinance()) {
+        <p class="heading">Overview</p>
+        <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
+        <a class="item" routerLink="/today" routerLinkActive="active">Daily operations</a>
+      }
+
+      <p class="heading">Farm</p>
+      <button type="button" class="item parent" [attr.aria-expanded]="activitiesOpen()" (click)="activitiesOpen.set(!activitiesOpen())">
+        <span>Activities</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" [class.flip]="activitiesOpen()"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" /></svg>
+      </button>
+      @if (activitiesOpen()) {
+        <div class="sub">
+          <a class="item child" routerLink="/activity" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">All activities</a>
+          @for (g of groups; track g.label) {
+            <p class="group">{{ g.label }}</p>
+            @for (e of g.items; track e.slug) {
+              <a class="item child" [routerLink]="['/activity', e.slug]" routerLinkActive="active">
+                <span>{{ e.label }}</span>
+                @if (farm.runningCount(e.type) > 0) { <span class="count" [attr.aria-label]="farm.runningCount(e.type) + ' running'">{{ farm.runningCount(e.type) }}</span> }
+              </a>
+            }
+          }
+        </div>
+      }
+
+      @if (auth.canSeeFinance()) {
+        <p class="heading">Money</p>
+        <a class="item" routerLink="/expenses" routerLinkActive="active">Expenses</a>
+      }
+
+      <p class="heading">Manage</p>
+      <a class="item" routerLink="/setup" routerLinkActive="active">Setup</a>
+    </nav>
+  }
+
+  <main>
+    <router-outlet />
+  </main>
+</div>

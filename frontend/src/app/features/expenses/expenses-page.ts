@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api-error';
@@ -22,6 +22,10 @@ export class ExpensesPage {
   private readonly api = inject(FarmApi);
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly farm = inject(FarmContext);
+
+  /** Set from the query string when arriving from a cycle's "Add expense" button. */
+  readonly cycleId = input<string>();
+  protected readonly forCycle = signal<Cycle | null>(null);
 
   protected readonly taka = taka;
   protected readonly niceDate = niceDate;
@@ -95,6 +99,17 @@ export class ExpensesPage {
   constructor() {
     this.form.valueChanges.subscribe(() => this.formTick.update((n) => n + 1));
     this.api.categories().subscribe({ next: (c) => this.categories.set(c), error: (e) => this.error.set(describeError(e)) });
+
+    effect(() => {
+      const wanted = this.cycleId();
+      const cycle = wanted ? this.farm.cycles().find((c) => c.id === wanted && c.status === 'Active') : undefined;
+      untracked(() => {
+        if (!cycle || this.forCycle()?.id === cycle.id) return;
+        this.forCycle.set(cycle);
+        this.form.patchValue({ scope: 'Cycle', cycleId: cycle.id, category: 'Feed' });
+        if (cycle.farmId !== this.farm.selected()?.id) this.farm.select(cycle.farmId);
+      });
+    });
 
     effect(() => {
       const id = this.farm.selected()?.id;

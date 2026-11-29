@@ -13,19 +13,31 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
   },
   {
+    path: 'today',
+    canActivate: [authGuard, financeGuard],
+    loadComponent: () => import('./features/operations/operations-page').then((m) => m.OperationsPage),
+  },
+  {
+    path: 'activity',
+    pathMatch: 'full',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/activity/activity-index-page').then((m) => m.ActivityIndexPage),
+  },
+  {
+    path: 'activity/:slug',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/activity/activity-page').then((m) => m.ActivityPage),
+  },
+  {
     path: 'expenses',
     canActivate: [authGuard, financeGuard],
     loadComponent: () => import('./features/expenses/expenses-page').then((m) => m.ExpensesPage),
-  },
-  {
-    path: 'cycles',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/cycles/cycles-page').then((m) => m.CyclesPage),
   },
   {
     path: 'setup',
     canActivate: [authGuard],
     loadComponent: () => import('./features/setup/setup-page').then((m) => m.SetupPage),
   },
+  { path: 'cycles', redirectTo: 'activity' },
   { path: '**', redirectTo: '' },
 ];

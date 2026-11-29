@@ -1,0 +1,151 @@
+<div class="page-head">
+  <div>
+    <h1>Daily operations</h1>
+    <p>What it costs to run the farm day to day, and where each cycle is heading.</p>
+  </div>
+  <form class="when" [formGroup]="dateForm" (ngSubmit)="reload()">
+    <div class="field">
+      <label for="op-date">Day</label>
+      <input id="op-date" type="date" class="input" formControlName="date" [max]="maxDate" (change)="reload()" />
+    </div>
+    @if (!isToday()) { <button type="button" class="btn" (click)="goToday()">Back to today</button> }
+  </form>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>Add a farm to get started</strong>
+    <a class="btn primary" routerLink="/setup">Go to Setup</a>
+  </div>
+} @else {
+  <div class="stack">
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    @if (loading() && !ops()) { <p class="muted"><span class="spinner" aria-hidden="true"></span> Working it out...</p> }
+
+    @if (ops(); as o) {
+      <section class="card panel" aria-labelledby="sum-h">
+        <h2 id="sum-h">{{ isToday() ? 'Today' : longDate(o.date) }}</h2>
+        <p class="summary-line">{{ summary() }}</p>
+      </section>
+
+      <div class="grid three" aria-live="polite">
+        <div class="stat card">
+          <span class="label">Running cost {{ isToday() ? 'today' : 'that day' }}</span>
+          <span class="value">{{ taka(o.costToday) }}</span>
+          <span class="hint">
+            @if (costVsAverage(); as d) { {{ Math.abs(d) }}% {{ d > 0 ? 'above' : 'below' }} the 14-day average · }
+            {{ taka(o.paidToday) }} paid out
+          </span>
+        </div>
+        <div class="stat card">
+          <span class="label">Average per day (14 days)</span>
+          <span class="value">{{ taka(o.avgDailyCost) }}</span>
+          @if (o.idleCostToday > 0) { <span class="hint">{{ taka(o.idleCostToday) }} of today was idle overhead</span> }
+        </div>
+        <div class="stat card">
+          <span class="label">Profit this month so far</span>
+          <span class="value" [class.pos]="o.monthProfit > 0" [class.neg]="o.monthProfit < 0">{{ taka(o.monthProfit) }}</span>
+          <span class="hint">{{ taka(o.monthRevenue) }} in, {{ taka(o.monthCost) }} out</span>
+        </div>
+        <div class="stat card">
+          <span class="label">Projected profit</span>
+          @if (o.projectedProfit !== null) {
+            <span class="value" [class.pos]="o.projectedProfit > 0" [class.neg]="o.projectedProfit < 0">{{ taka(o.projectedProfit) }}</span>
+            <span class="hint">If {{ o.cyclesWithForecast }} forecast {{ o.cyclesWithForecast === 1 ? 'cycle finishes' : 'cycles finish' }} as planned</span>
+          } @else {
+            <span class="value muted">-</span>
+            <span class="hint">Set forecasts on your cycles to see this</span>
+          }
+        </div>
+        <div class="stat card">
+          <span class="label">Sold {{ isToday() ? 'today' : 'that day' }}</span>
+          <span class="value">{{ taka(o.revenueToday) }}</span>
+        </div>
+      </div>
+
+      <section class="card panel" aria-labelledby="chart-h">
+        <div class="panel-head">
+          <h2 id="chart-h">Last 14 days</h2>
+          <div class="legend"><span><i style="background: var(--warn)"></i>Running cost</span><span><i style="background: var(--success)"></i>Sales</span></div>
+        </div>
+        <div class="chart" role="img" [attr.aria-label]="'Daily running cost and sales for the 14 days up to ' + longDate(o.date)">
+          <div class="cols">
+            @for (p of o.last14Days; track p.date; let last = $last) {
+              <div class="col" [class.now]="last" [title]="shortDay(p.date) + ': cost ' + taka(p.cost) + ', sales ' + taka(p.revenue)">
+                <div class="pair">
+                  <span class="b cost" [style.height.%]="(p.cost / chartMax()) * 100"></span>
+                  <span class="b rev" [style.height.%]="(p.revenue / chartMax()) * 100"></span>
+                </div>
+              </div>
+            }
+          </div>
+          <div class="labels" aria-hidden="true">
+            @for (p of o.last14Days; track p.date) { <span>{{ shortDay(p.date) }}</span> }
+          </div>
+        </div>
+      </section>
+
+      <h2 class="visually-hidden">How each cycle is going</h2>
+      @if (groups().length === 0) {
+        <div class="card empty">
+          <strong>Nothing was running</strong>
+          <span>Start a cycle under Activities to track its daily cost and projected profit.</span>
+          <a class="btn primary" routerLink="/activity">Open Activities</a>
+        </div>
+      }
+
+      @for (g of groups(); track g.info.slug) {
+        <h3 class="group-title"><a [routerLink]="['/activity', g.info.slug]">{{ g.info.label }}</a></h3>
+        @for (r of g.rows; track r.cycleId) {
+          <article class="card cycle">
+            <div class="cycle-top">
+              <div>
+                <h3>{{ r.name }}</h3>
+                <span class="meta">{{ r.unitName }} · day {{ r.daysRunning }}</span>
+              </div>
+              <span class="badge" [ngClass]="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
+            </div>
+            <div class="metrics">
+              <div class="metric"><span class="k">Cost today</span><span class="v">{{ taka(r.costToday) }}</span><span class="h">{{ taka(r.avgDailyCost) }} a day lately</span></div>
+              <div class="metric"><span class="k">Spent so far</span><span class="v">{{ taka(r.costToDate) }}</span></div>
+              <div class="metric"><span class="k">Earned so far</span><span class="v">{{ taka(r.revenueToDate) }}</span></div>
+              <div class="metric">
+                <span class="k">Profit so far</span>
+                <span class="v" [class.pos]="r.profitToDate > 0" [class.neg]="r.profitToDate < 0">{{ taka(r.profitToDate) }}</span>
+              </div>
+              <div class="metric">
+                <span class="k">Projected profit</span>
+                @if (r.projectedProfit !== null) {
+                  <span class="v" [class.pos]="r.projectedProfit > 0" [class.neg]="r.projectedProfit < 0">{{ taka(r.projectedProfit) }}</span>
+                  <span class="h">{{ taka(r.projectedRevenue) }} sales − {{ taka(r.projectedCost) }} cost</span>
+                } @else {
+                  <span class="v muted">-</span>
+                  <span class="h"><a [routerLink]="['/activity', g.info.slug]">Set a forecast</a></span>
+                }
+              </div>
+            </div>
+            <div class="timeline">
+              @if (progress(r); as p) {
+                <div class="bar" role="progressbar" [attr.aria-valuenow]="p" aria-valuemin="0" aria-valuemax="100" aria-label="Time elapsed"><span [style.width.%]="p"></span></div>
+                <span>
+                  @if (r.pastExpectedEnd) { Past the expected end ({{ niceDate(r.expectedEndDate) }}). }
+                  @else { {{ r.daysRemaining }} days to go until {{ niceDate(r.expectedEndDate) }}. }
+                </span>
+              }
+              @if (r.costTrendPercent !== null && Math.abs(r.costTrendPercent) >= 5) {
+                <span [class.up]="r.costTrendPercent > 0" [class.down]="r.costTrendPercent < 0">
+                  Daily cost is {{ r.costTrendPercent > 0 ? 'up' : 'down' }} {{ Math.abs(r.costTrendPercent) }}% on the week before.
+                </span>
+              }
+            </div>
+          </article>
+        }
+      }
+
+      <p class="muted small">
+        Running cost spreads each expense over the days it covers and over the cycles it served. Projected profit adds the
+        recent daily running cost for the days left to what has been spent, and compares it with the sales you expect.
+      </p>
+    }
+  </div>
+}

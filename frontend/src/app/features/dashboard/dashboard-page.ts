@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api-error';
+import { ENTERPRISE_GROUPS } from '../../core/enterprises';
 import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { categoryLabel, monthStart, niceDate, taka, today } from '../../core/format';
@@ -27,6 +28,21 @@ export class DashboardPage {
   protected readonly report = signal<FarmPnl | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly activityGroups = computed(() => {
+    const rows = this.report()?.cycles ?? [];
+    return ENTERPRISE_GROUPS.map((g) => ({
+      label: g.label,
+      items: g.items
+        .map((info) => {
+          const mine = rows.filter((r) => r.enterprise === info.type);
+          const revenue = mine.reduce((s, r) => s + r.revenue, 0);
+          const cost = mine.reduce((s, r) => s + r.cost, 0);
+          return { info, count: mine.length, revenue, cost, profit: revenue - cost };
+        })
+        .filter((i) => i.count > 0),
+    })).filter((g) => g.items.length > 0);
+  });
 
   protected readonly maxCategory = computed(() =>
     Math.max(...(this.report()?.costByCategory.map((c) => Math.abs(c.amount)) ?? [0]), 1),

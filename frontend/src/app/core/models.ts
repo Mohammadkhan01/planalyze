@@ -66,6 +66,8 @@ export interface Cycle {
   startDate: string;
   endDate: string | null;
   headCount: number | null;
+  expectedEndDate: string | null;
+  expectedRevenue: number | null;
 }
 
 export interface TeamMember {
@@ -240,4 +242,53 @@ export interface ApiProblem {
   title?: string;
   detail?: string;
   errors?: Record<string, string[]>;
+}
+
+export type OutlookStatus = 'NoForecast' | 'OnTrack' | 'Tight' | 'AtRisk';
+
+export interface DailyPoint {
+  date: string;
+  cost: number;
+  revenue: number;
+}
+
+export interface CycleOutlook {
+  cycleId: string;
+  name: string;
+  enterprise: EnterpriseType;
+  unitName: string;
+  startDate: string;
+  daysRunning: number;
+  expectedEndDate: string | null;
+  daysRemaining: number | null;
+  pastExpectedEnd: boolean;
+  expectedRevenue: number | null;
+  costToday: number;
+  avgDailyCost: number;
+  costTrendPercent: number | null;
+  costToDate: number;
+  revenueToDate: number;
+  profitToDate: number;
+  projectedCost: number | null;
+  projectedRevenue: number | null;
+  projectedProfit: number | null;
+  projectedMarginPercent: number | null;
+  status: OutlookStatus;
+}
+
+export interface DailyOperations {
+  farmId: string;
+  date: string;
+  costToday: number;
+  idleCostToday: number;
+  paidToday: number;
+  revenueToday: number;
+  avgDailyCost: number;
+  monthCost: number;
+  monthRevenue: number;
+  monthProfit: number;
+  projectedProfit: number | null;
+  cyclesWithForecast: number;
+  last14Days: DailyPoint[];
+  cycles: CycleOutlook[];
 }

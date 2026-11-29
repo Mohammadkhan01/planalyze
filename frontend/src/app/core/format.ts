@@ -39,3 +39,31 @@ export function newId(): string {
 export function categoryLabel(key: string): string {
   return key.replace(/([a-z])([A-Z])/g, '$1 $2');
 }
+
+export function statusLabel(status: string): string {
+  switch (status) {
+    case 'OnTrack': return 'On track';
+    case 'Tight': return 'Tight margin';
+    case 'AtRisk': return 'Loss risk';
+    default: return 'No forecast';
+  }
+}
+
+export function statusClass(status: string): string {
+  switch (status) {
+    case 'OnTrack': return 'good';
+    case 'Tight': return 'warn';
+    case 'AtRisk': return 'bad';
+    default: return '';
+  }
+}
+
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(y, m - 1, d));
+}
+
+export function shortDay(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+}

@@ -1,0 +1,303 @@
+@if (info(); as e) {
+  <div class="page-head">
+    <div>
+      <h1>{{ e.label }}</h1>
+      <p>{{ e.blurb }} at {{ farm.selected()?.name ?? 'your farm' }}.</p>
+    </div>
+    @if (auth.canManageStructure()) {
+      <button type="button" class="btn primary" (click)="openStart()">Start a cycle</button>
+    }
+  </div>
+
+  @if (error(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+
+  @if (farm.loaded() && farm.farms().length === 0) {
+    <div class="card empty">
+      <strong>No farm yet</strong>
+      <span>Add a farm and a pond, shed or plot first.</span>
+      <a class="btn primary" routerLink="/setup">Go to Setup</a>
+    </div>
+  } @else {
+    @if (auth.canSeeFinance() && running().length > 0 && totals().hasRows) {
+      <div class="summary" aria-label="{{ e.label }} so far">
+        <div class="stat card"><span class="label">Running cost today</span><span class="value">{{ taka(totals().today) }}</span></div>
+        <div class="stat card"><span class="label">Spent so far</span><span class="value">{{ taka(totals().spent) }}</span></div>
+        <div class="stat card"><span class="label">Earned so far</span><span class="value">{{ taka(totals().earned) }}</span></div>
+        <div class="stat card">
+          <span class="label">Projected profit</span>
+          @if (totals().projected !== null) {
+            <span class="value" [class.pos]="totals().projected! > 0" [class.neg]="totals().projected! < 0">{{ taka(totals().projected) }}</span>
+            <span class="hint">{{ totals().forecastCount }} of {{ running().length }} cycles have a forecast</span>
+          } @else {
+            <span class="value muted">-</span>
+            <span class="hint">Set an expected end and sales to see it</span>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="stack">
+      @if (running().length === 0) {
+        <div class="card empty">
+          <strong>Nothing running in {{ e.label.toLowerCase() }} right now</strong>
+          @if (auth.canManageStructure()) {
+            <span>Start a cycle to begin tracking its costs and sales.</span>
+            <button type="button" class="btn primary" (click)="openStart()">Start a cycle</button>
+          }
+        </div>
+      }
+
+      @for (c of running(); track c.id) {
+        <article class="card cycle">
+          <div class="cycle-top">
+            <div class="cycle-title">
+              <h3>{{ c.name }}</h3>
+              <div class="meta">
+                <span>{{ c.unitName }}</span>
+                <span>Started {{ niceDate(c.startDate) }}</span>
+                @if (c.headCount) { <span>{{ plain(c.headCount) }} head</span> }
+                @if (row(c); as r) { <span class="badge" [ngClass]="statusClass(r.status)">{{ statusLabel(r.status) }}</span> }
+              </div>
+            </div>
+
+            <div class="actions">
+              @if (auth.canSeeFinance()) {
+                <button type="button" class="btn small primary" (click)="openSale(c)">Record sale</button>
+                <a class="btn small" routerLink="/expenses" [queryParams]="{ cycleId: c.id }">Add expense</a>
+              }
+              @if (auth.canManageStructure()) {
+                <details class="menu">
+                  <summary class="btn small" aria-label="More actions for {{ c.name }}">More</summary>
+                  <div class="pop" (click)="closeMenu($event)">
+                    @if (auth.canSeeFinance()) { <button type="button" (click)="toggleDetails(c)">{{ detailsOpen(c) ? 'Hide' : 'Show' }} cost breakdown</button> }
+                    <button type="button" (click)="openForecast(c)">Edit forecast</button>
+                    <button type="button" (click)="openClose(c)">Close this cycle</button>
+                  </div>
+                </details>
+              }
+            </div>
+          </div>
+
+          @if (row(c); as r) {
+            <div class="metrics">
+              <div class="metric"><span class="k">Spent so far</span><span class="v">{{ taka(r.costToDate) }}</span><span class="h">{{ taka(r.avgDailyCost) }} a day lately</span></div>
+              <div class="metric"><span class="k">Earned so far</span><span class="v">{{ taka(r.revenueToDate) }}</span></div>
+              <div class="metric">
+                <span class="k">Profit so far</span>
+                <span class="v" [class.pos]="r.profitToDate > 0" [class.neg]="r.profitToDate < 0">{{ taka(r.profitToDate) }}</span>
+              </div>
+              <div class="metric">
+                <span class="k">Projected profit</span>
+                @if (r.projectedProfit !== null) {
+                  <span class="v" [class.pos]="r.projectedProfit > 0" [class.neg]="r.projectedProfit < 0">{{ taka(r.projectedProfit) }}</span>
+                  <span class="h">@if (r.projectedMarginPercent !== null) { {{ r.projectedMarginPercent }}% margin }</span>
+                } @else {
+                  <span class="v muted">-</span>
+                }
+              </div>
+            </div>
+
+            <div class="timeline">
+              @if (progress(r); as p) {
+                <div class="bar" role="progressbar" [attr.aria-valuenow]="p" aria-valuemin="0" aria-valuemax="100" aria-label="Time elapsed"><span [style.width.%]="p"></span></div>
+                <span>
+                  Day {{ r.daysRunning }} of {{ r.daysRunning + (r.daysRemaining ?? 0) }}
+                  @if (r.daysRemaining !== null && r.daysRemaining > 0) { · {{ r.daysRemaining }} days to go until {{ niceDate(r.expectedEndDate) }} }
+                  @if (r.pastExpectedEnd) { · past the expected end ({{ niceDate(r.expectedEndDate) }}), consider closing it }
+                </span>
+              } @else {
+                <span>Day {{ r.daysRunning }}</span>
+              }
+              @if (r.costTrendPercent !== null && Math.abs(r.costTrendPercent) >= 5) {
+                <span [class.up]="r.costTrendPercent > 0" [class.down]="r.costTrendPercent < 0">
+                  Daily cost is {{ r.costTrendPercent > 0 ? 'up' : 'down' }} {{ Math.abs(r.costTrendPercent) }}% on the week before.
+                </span>
+              }
+            </div>
+
+            @if (r.status === 'NoForecast' && auth.canManageStructure()) {
+              <div class="hintline">
+                <span>Add an expected end date and expected sales to see where this cycle is heading.</span>
+                <button type="button" class="btn small" (click)="openForecast(c)">Set forecast</button>
+              </div>
+            }
+          }
+
+          @if (isLoadingDetails(c)) { <div class="details"><span class="muted small"><span class="spinner" aria-hidden="true"></span> Loading...</span></div> }
+          @if (report(c); as r) {
+            <div class="details">
+              <h4 style="margin:0">Where the money went</h4>
+              <div class="breakdown" role="list">
+                @for (b of r.breakdown; track b.category) {
+                  <div class="breakdown-row" role="listitem">
+                    <span>{{ label(b.category) }}</span>
+                    <div class="bar"><span [style.width.%]="(Math.abs(b.amount) / maxBreakdown(r)) * 100"></span></div>
+                    <span class="num">{{ taka(b.amount) }}</span>
+                  </div>
+                }
+              </div>
+              <p class="muted small" style="margin:0">{{ niceDate(r.from) }} to {{ niceDate(r.to) }}. {{ taka(r.directCost) }} charged directly and {{ taka(r.allocatedCost) }} shared with other cycles.</p>
+            </div>
+          }
+        </article>
+      }
+
+      @if (past().length > 0) {
+        <details class="card panel past">
+          <summary>Past cycles ({{ past().length }})</summary>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Cycle</th><th>Unit</th><th>Ran</th>@if (auth.canSeeFinance()) { <th></th> }</tr></thead>
+              <tbody>
+                @for (c of past(); track c.id) {
+                  <tr>
+                    <td>{{ c.name }}</td>
+                    <td>{{ c.unitName }}</td>
+                    <td>{{ niceDate(c.startDate) }} to {{ niceDate(c.endDate) }}</td>
+                    @if (auth.canSeeFinance()) {
+                      <td class="right"><button type="button" class="btn small ghost" (click)="toggleDetails(c)">{{ detailsOpen(c) ? 'Hide' : 'Profit' }}</button></td>
+                    }
+                  </tr>
+                  @if (report(c); as r) {
+                    <tr>
+                      <td colspan="4">
+                        <div class="grid three">
+                          <div class="stat card"><span class="label">Revenue</span><span class="value">{{ taka(r.revenue) }}</span></div>
+                          <div class="stat card"><span class="label">Cost</span><span class="value">{{ taka(r.totalCost) }}</span></div>
+                          <div class="stat card">
+                            <span class="label">Profit</span>
+                            <span class="value" [class.pos]="r.profit > 0" [class.neg]="r.profit < 0">{{ taka(r.profit) }}</span>
+                            @if (r.marginPercent !== null) { <span class="hint">{{ r.marginPercent }}% margin</span> }
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      }
+    </div>
+  }
+} @else {
+  <div class="card empty">
+    <strong>That activity does not exist</strong>
+    <a class="btn" routerLink="/activity">See all activities</a>
+  </div>
+}
+
+<dialog #startDialog class="modal" aria-labelledby="start-h">
+  <form class="modal-body" [formGroup]="startForm" (ngSubmit)="confirmStart()" novalidate>
+    <h2 id="start-h">Start a cycle in {{ info()?.label }}</h2>
+    @if (dialogError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    @if (freeUnits().length === 0) {
+      <div class="alert info">Add a pond, shed, pen or plot under Setup first.</div>
+    }
+    <div class="form-grid">
+      <div class="field">
+        <label for="c-unit">Where</label>
+        <select id="c-unit" class="input" formControlName="unitId" [class.invalid]="invalid(startForm, 'unitId')">
+          <option value="" disabled>Choose a unit</option>
+          @for (u of freeUnits(); track u.id) { <option [value]="u.id">{{ u.name }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="c-name">Cycle name</label>
+        <input id="c-name" class="input" formControlName="name" placeholder="Batch or season name" [class.invalid]="invalid(startForm, 'name')" />
+      </div>
+      <div class="field">
+        <label for="c-start">Start date</label>
+        <input id="c-start" type="date" class="input" formControlName="startDate" />
+      </div>
+      <div class="field">
+        <label for="c-head">Head count (optional)</label>
+        <input id="c-head" type="number" min="0" step="any" class="input" formControlName="headCount" />
+      </div>
+    </div>
+    <div class="alert info small">Optional: tell FarmOps when you expect to finish and what you expect to sell. It uses this to project your profit.</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="c-end">Expected end</label>
+        <input id="c-end" type="date" class="input" formControlName="expectedEndDate" />
+      </div>
+      <div class="field">
+        <label for="c-rev">Expected total sales (৳)</label>
+        <input id="c-rev" type="number" min="0" step="any" class="input" formControlName="expectedRevenue" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="startDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">Start cycle</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #forecastDialog class="modal" aria-labelledby="fc-h">
+  <form class="modal-body" [formGroup]="forecastForm" (ngSubmit)="confirmForecast()" novalidate>
+    <h2 id="fc-h">Forecast for {{ target()?.name }}</h2>
+    <p class="muted">Projected profit is what you have spent so far, plus the recent daily running cost for the days left, against the sales you expect. Update this whenever your plan changes.</p>
+    @if (dialogError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="f-end">Expected end</label>
+        <input id="f-end" type="date" class="input" formControlName="expectedEndDate" />
+      </div>
+      <div class="field">
+        <label for="f-rev">Expected total sales (৳)</label>
+        <input id="f-rev" type="number" min="0" step="any" class="input" formControlName="expectedRevenue" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="forecastDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">Save forecast</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #closeDialog class="modal" aria-labelledby="close-h">
+  <form class="modal-body" [formGroup]="closeForm" (ngSubmit)="confirmClose()" novalidate>
+    <h2 id="close-h">Close {{ target()?.name }}</h2>
+    <p class="muted">After closing, this cycle stops receiving shared costs from the end date. Its profit stays under Past cycles.</p>
+    @if (dialogError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    <div class="field">
+      <label for="end-date">End date</label>
+      <input id="end-date" type="date" class="input" formControlName="endDate" />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">Close cycle</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #saleDialog class="modal" aria-labelledby="sale-h">
+  <form class="modal-body" [formGroup]="saleForm" (ngSubmit)="confirmSale()" novalidate>
+    <h2 id="sale-h">Record a sale for {{ target()?.name }}</h2>
+    @if (dialogError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    <div class="form-grid">
+      <div class="field"><label for="s-date">Date</label><input id="s-date" type="date" class="input" formControlName="saleDate" /></div>
+      <div class="field">
+        <label for="s-product">Product</label>
+        <input id="s-product" class="input" formControlName="product" placeholder="Milk, eggs, Rui, tomato" [class.invalid]="invalid(saleForm, 'product')" />
+      </div>
+      <div class="field">
+        <label for="s-qty">Quantity</label>
+        <input id="s-qty" type="number" step="any" min="0" class="input" formControlName="quantity" [class.invalid]="invalid(saleForm, 'quantity')" />
+      </div>
+      <div class="field"><label for="s-unit">Unit</label><input id="s-unit" class="input" formControlName="quantityUnit" /></div>
+      <div class="field">
+        <label for="s-rate">Rate per unit</label>
+        <input id="s-rate" type="number" step="any" min="0" class="input" formControlName="rate" [class.invalid]="invalid(saleForm, 'rate')" />
+      </div>
+      <div class="field"><label for="s-buyer">Buyer (optional)</label><input id="s-buyer" class="input" formControlName="buyer" /></div>
+      <div class="field"><label for="s-paid">Paid so far</label><input id="s-paid" type="number" step="any" min="0" class="input" formControlName="paidAmount" /></div>
+    </div>
+    <p class="sale-total">Total {{ taka(saleTotal()) }}</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="saleDialog.close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="busy()">Save sale</button>
+    </div>
+  </form>
+</dialog>

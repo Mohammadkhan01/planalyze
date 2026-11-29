@@ -61,7 +61,7 @@ public static class DemoDataSeeder
         broiler.SetForecast(Ago(-15), 480000);
         fish.SetForecast(Ago(-65), 260000);
         tomato.SetForecast(Ago(-25), 52000);
-        brinjal.SetForecast(Ago(-30), 30000);
+        brinjal.SetForecast(Ago(-30), 12000);
         db.Cycles.AddRange(cattle, goats, broiler, oldBroiler, fish, tomato, brinjal);
 
         Expense Cost(ExpenseScope scope, Guid? unit, Guid? cycle, EnterpriseType? ent, string category, decimal amount,
@@ -78,8 +78,9 @@ public static class DemoDataSeeder
             Cost(ExpenseScope.Farm, null, null, null, "Equipment", 22000, Ago(15), Ago(15), Ago(15), "Water pump purchase", "Hasan Traders", ExpenseNature.Capital),
             Cost(ExpenseScope.Farm, null, null, null, "Other", 4000, Ago(7), Ago(7), Ago(7), "Family expense paid from farm cash", null, ExpenseNature.NonFarm),
 
-            Cost(ExpenseScope.Cycle, null, cattle.Id, null, "Feed", 36000, Ago(11), Ago(11), Ago(11), "Cattle feed and straw, 3 weeks", "Mamun Feed Store"),
+            Cost(ExpenseScope.Cycle, null, cattle.Id, null, "Feed", 36000, Ago(11), Ago(31), Ago(11), "Cattle feed and straw, 3 weeks", "Mamun Feed Store"),
             Cost(ExpenseScope.Cycle, null, cattle.Id, null, "Medicine", 3200, Ago(24), Ago(24), Ago(24), "Deworming and vitamins", "Dr. Karim"),
+            Cost(ExpenseScope.Cycle, null, cattle.Id, null, "Feed", 33000, Ago(45), Ago(65), Ago(45), "Cattle feed and straw, previous 3 weeks", "Mamun Feed Store"),
             Cost(ExpenseScope.Cycle, null, goats.Id, null, "Feed", 11500, Ago(13), Ago(13), Ago(13), "Goat feed and fodder", "Mamun Feed Store"),
             Cost(ExpenseScope.Cycle, null, goats.Id, null, "Medicine", 1800, Ago(30), Ago(30), Ago(30), "PPR vaccination", "Dr. Karim"),
             Cost(ExpenseScope.Cycle, null, broiler.Id, null, "Feed", 42000, Ago(10), Ago(10), Ago(10), "Broiler starter feed", "Mamun Feed Store"),

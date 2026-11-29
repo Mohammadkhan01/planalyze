@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  Cycle, CyclePnl, CreateExpense, CreateSale, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
+  Cycle, CyclePnl, CreateExpense, DailyOperations, CreateSale, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   Farm, FarmPnl, PagedResult, ProductionUnit, Sale, TeamMember, UnitType, UserRole,
 } from './models';
 
@@ -51,8 +51,12 @@ export class FarmApi {
   }
   startCycle(body: {
     unitId: string; enterprise: EnterpriseType; name: string; startDate: string; headCount: number | null;
+    expectedEndDate: string | null; expectedRevenue: number | null;
   }): Observable<Cycle> {
     return this.http.post<Cycle>(`${API}/cycles`, body);
+  }
+  setForecast(id: string, expectedEndDate: string | null, expectedRevenue: number | null): Observable<Cycle> {
+    return this.http.put<Cycle>(`${API}/cycles/${id}/forecast`, { expectedEndDate, expectedRevenue });
   }
   closeCycle(id: string, endDate: string): Observable<Cycle> {
     return this.http.post<Cycle>(`${API}/cycles/${id}/close`, { endDate });
@@ -86,6 +90,10 @@ export class FarmApi {
 
   farmPnl(farmId: string, from: string, to: string): Observable<FarmPnl> {
     return this.http.get<FarmPnl>(`${API}/reports/farm-pnl`, { params: params({ farmId, from, to }) });
+  }
+
+  dailyOperations(farmId: string, date?: string): Observable<DailyOperations> {
+    return this.http.get<DailyOperations>(`${API}/reports/daily-operations`, { params: params({ farmId, date }) });
   }
 
   draftExpense(text: string): Observable<ExpenseDraft> {

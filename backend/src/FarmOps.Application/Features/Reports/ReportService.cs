@@ -21,6 +21,7 @@ public interface IReportService
 public sealed class ReportService(IAppDbContext db, IClock clock) : IReportService
 {
     private const int MaxWindowDays = 1096;
+    private const string StockingCategory = "Seed";
     private static readonly AllocationEngine Engine = new();
 
     public async Task<Result<CyclePnlDto>> CyclePnlAsync(Guid cycleId, DateOnly? from, DateOnly? to, CancellationToken ct)
@@ -104,34 +105,41 @@ public sealed class ReportService(IAppDbContext db, IClock clock) : IReportServi
         var day = date ?? today;
         if (day > today) return Errors.Validation("The date cannot be in the future.");
 
-        const int window = 14;
+        const int chartDays = 14;
+        const int rateWindow = 30;
         var cycles = await db.Cycles.AsNoTracking().Where(c => c.FarmId == farmId).ToListAsync(ct);
         var units = await db.Units.AsNoTracking().Where(u => u.FarmId == farmId).ToDictionaryAsync(u => u.Id, ct);
         var running = cycles.Where(c => c.IsActiveOn(day)).ToList();
 
         var floor = day.AddDays(-(MaxWindowDays - 1));
-        var from = running.Count == 0 ? day.AddDays(-(window - 1)) : running.Min(c => c.StartDate);
+        var from = running.Count == 0 ? day.AddDays(-(rateWindow - 1)) : running.Min(c => c.StartDate);
         from = from < floor ? floor : from;
-        var firstDay = day.AddDays(-(window - 1));
-        if (firstDay < from) from = firstDay;
+        var firstDay = day.AddDays(-(chartDays - 1));
+        var rateStart = day.AddDays(-(rateWindow - 1));
+        if (rateStart < from) from = rateStart;
 
         var slices = cycles.Select(c => Slices.From(c) with { Area = units.GetValueOrDefault(c.UnitId)?.Area }).ToList();
         var expenses = await db.Expenses.AsNoTracking()
             .Where(e => e.FarmId == farmId && e.Nature == ExpenseNature.Operating && e.CoverageEnd >= from && e.CoverageStart <= day)
             .ToListAsync(ct);
         var allocatable = expenses.Select(Slices.ToAllocatable).ToList();
+        // Stocking (seed, chicks, fingerlings) happens once at the start, so it is left out of the running-cost rate
+        // used for the projection. It still counts in what has been spent so far.
+        var rateAllocatable = expenses.Where(e => e.Category != StockingCategory).Select(Slices.ToAllocatable).ToList();
 
         var toDate = Engine.Allocate(allocatable, slices, from, day);
         var costToDate = toDate.Where(l => l.CycleId != null)
             .GroupBy(l => l.CycleId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.AmountMinor));
 
-        var perDay = new List<(DateOnly Date, long Total, long Idle, Dictionary<Guid, long> ByCycle)>();
-        for (var i = window - 1; i >= 0; i--)
+        var perDay = new List<(DateOnly Date, long Total, long Idle, Dictionary<Guid, long> ByCycle, Dictionary<Guid, long> Rate)>();
+        for (var i = rateWindow - 1; i >= 0; i--)
         {
             var d = day.AddDays(-i);
             var lines = Engine.Allocate(allocatable, slices, d, d);
+            var rateLines = Engine.Allocate(rateAllocatable, slices, d, d);
             perDay.Add((d, lines.Sum(l => l.AmountMinor), lines.Where(l => l.CycleId is null).Sum(l => l.AmountMinor),
-                lines.Where(l => l.CycleId != null).GroupBy(l => l.CycleId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.AmountMinor))));
+                lines.Where(l => l.CycleId != null).GroupBy(l => l.CycleId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.AmountMinor)),
+                rateLines.Where(l => l.CycleId != null).GroupBy(l => l.CycleId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.AmountMinor))));
         }
 
         var cycleIds = cycles.Select(c => c.Id).ToList();
@@ -148,15 +156,16 @@ public sealed class ReportService(IAppDbContext db, IClock clock) : IReportServi
         var rows = running.Select(c =>
         {
             var daysRunning = day.DayNumber - c.StartDate.DayNumber + 1;
-            var span = Math.Clamp(daysRunning, 1, window);
+            var span = Math.Clamp(daysRunning, 1, rateWindow);
             var recent = perDay.TakeLast(span).ToList();
-            var avg = Money.FromMinor(recent.Sum(p => p.ByCycle.GetValueOrDefault(c.Id))) / span;
+            var avg = Money.FromMinor(recent.Sum(p => p.Rate.GetValueOrDefault(c.Id))) / span;
 
             decimal? trend = null;
-            if (daysRunning >= window)
+            if (daysRunning >= chartDays)
             {
-                var last7 = perDay.TakeLast(7).Sum(p => p.ByCycle.GetValueOrDefault(c.Id));
-                var prior7 = perDay.Take(7).Sum(p => p.ByCycle.GetValueOrDefault(c.Id));
+                var lastTwo = perDay.TakeLast(chartDays).ToList();
+                var last7 = lastTwo.TakeLast(7).Sum(p => p.Rate.GetValueOrDefault(c.Id));
+                var prior7 = lastTwo.Take(7).Sum(p => p.Rate.GetValueOrDefault(c.Id));
                 if (prior7 > 0) trend = decimal.Round((decimal)(last7 - prior7) / prior7 * 100m, 1);
             }
 
@@ -181,7 +190,7 @@ public sealed class ReportService(IAppDbContext db, IClock clock) : IReportServi
             .Where(e => e.FarmId == farmId && e.Nature == ExpenseNature.Operating && e.ExpenseDate == day)
             .SumAsync(e => (decimal?)e.Amount, ct) ?? 0m;
 
-        var points = perDay.Select(p => new DailyPointDto(p.Date, Money.FromMinor(p.Total), revenueByDay.GetValueOrDefault(p.Date))).ToList();
+        var points = perDay.TakeLast(chartDays).Select(p => new DailyPointDto(p.Date, Money.FromMinor(p.Total), revenueByDay.GetValueOrDefault(p.Date))).ToList();
         return Result<DailyOperationsDto>.Success(new DailyOperationsDto(
             farmId, day, points[^1].Cost, Money.FromMinor(perDay[^1].Idle), paidToday, points[^1].Revenue,
             decimal.Round(points.Average(p => p.Cost), 2),

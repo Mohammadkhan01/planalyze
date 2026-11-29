@@ -76,6 +76,21 @@ public sealed class OperationsTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
+    public async Task Stocking_costs_count_so_far_but_do_not_inflate_the_running_rate()
+    {
+        var (client, farmId, fish, _) = await ArrangeAsync();
+        await AddExpenseAsync(client, Expense(farmId, 700, June1, "Seed", ExpenseScope.Cycle, cycleId: fish.Id));
+
+        var ops = await ReadAsync<DailyOperationsDto>(await client.GetAsync($"/api/v1/reports/daily-operations?farmId={farmId}&date=2026-06-10"));
+        var f = ops.Cycles.Single(c => c.CycleId == fish.Id);
+
+        Assert.Equal(1400m, f.CostToDate);
+        Assert.Equal(70m, f.AvgDailyCost);
+        Assert.Equal(2100m, f.ProjectedCost);
+        Assert.Equal(7900m, f.ProjectedProfit);
+    }
+
+    [Fact]
     public async Task Only_cycles_running_on_the_day_are_listed_and_the_future_is_rejected()
     {
         var (client, farmId, _, _) = await ArrangeAsync();

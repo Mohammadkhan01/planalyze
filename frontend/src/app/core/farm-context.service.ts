@@ -1,7 +1,7 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth.service';
 import { FarmApi } from './farm-api.service';
-import { Farm } from './models';
+import { Cycle, EnterpriseType, Farm } from './models';
 
 const FARM_KEY = 'farmops.farm';
 
@@ -13,6 +13,7 @@ export class FarmContext {
 
   readonly farms = signal<Farm[]>([]);
   readonly loaded = signal(false);
+  readonly cycles = signal<Cycle[]>([]);
   readonly selectedId = signal<string | null>(localStorage.getItem(FARM_KEY));
 
   readonly selected = computed(() => {
@@ -25,9 +26,27 @@ export class FarmContext {
       if (this.auth.isAuthenticated()) this.reload();
       else {
         this.farms.set([]);
+        this.cycles.set([]);
         this.loaded.set(false);
       }
     });
+
+    effect(() => {
+      const id = this.selected()?.id;
+      untracked(() => this.reloadCycles(id));
+    });
+  }
+
+  runningCount(type: EnterpriseType): number {
+    return this.cycles().filter((c) => c.enterprise === type && c.status === 'Active').length;
+  }
+
+  reloadCycles(farmId = this.selected()?.id): void {
+    if (!farmId) {
+      this.cycles.set([]);
+      return;
+    }
+    this.api.cycles(farmId).subscribe({ next: (c) => this.cycles.set(c) });
   }
 
   reload(): void {

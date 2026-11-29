@@ -7,9 +7,10 @@ ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone compo
 ## What you can do
 
 - **Set up**: create farms, add production units (pond, shed, herd, plot, pen) and invite a Manager or Worker.
-- **Run cycles**: start a cycle for an enterprise (fish, poultry, cattle, goat, vegetable) in a unit, close it at harvest, record sales.
+- **Work by activity**: the menu has an Activities section with Cattle, Goats, Poultry, Fish and Vegetables. Each page lists its running cycles with spent, earned, profit so far and projected profit, and lets you start a cycle, record a sale, add an expense, set a forecast or close the cycle.
+- **Daily operations**: today's running cost against the 14-day average, a 14-day cost and sales chart, month-to-date profit, and a status for every running cycle (on track, thin margin, loss risk, or no forecast).
 - **Record expenses once**: pick who benefits (whole farm, one enterprise, one unit, or one cycle) and optionally a period, such as a monthly electricity bill.
-- **See profit**: a cycle P&L (revenue, direct cost, shared cost, margin, cost per head, cost by category) and a farm P&L with idle overhead. "How was this split?" explains any expense line by line.
+- **See profit**: a dashboard with profit and cost for each activity separately, a cycle P&L (revenue, direct cost, shared cost, margin, cost per head, cost by category) and a farm P&L with idle overhead. "How was this split?" explains any expense line by line.
 - **AI expense draft**: type or dictate a sentence in Bangla or English (`আজ পুকুর ২ এর বেড়া মেরামতে ৪৫০০ টাকা দিলাম`) and the form is pre-filled. Nothing is saved until you press Save.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, how shared costs are allocated, tenant isolation, SOLID/pattern mapping, and the trade-offs taken.
@@ -101,6 +102,7 @@ All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` 
 | POST | `/units/{id}/archive` | Owner, Manager | Archive (blocked while a cycle is active) |
 | GET / POST | `/cycles` | read: any, write: Owner, Manager | List / start a cycle |
 | POST | `/cycles/{id}/close` | Owner, Manager | Close a cycle |
+| PUT | `/cycles/{id}/forecast` | Owner, Manager | Set expected end date and expected sales |
 | GET | `/cycles/{id}/pnl` | Owner, Manager | Cycle profit and loss |
 | GET / POST | `/expenses` | Owner, Manager | Paged register / record an expense (client `id` makes retries safe) |
 | POST | `/expenses/{id}/adjust` | Owner, Manager | Append a signed correction |
@@ -108,6 +110,7 @@ All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` 
 | GET | `/expense-categories` | any | Categories in English and Bangla |
 | GET / POST | `/sales` | Owner, Manager | Sales |
 | GET | `/reports/farm-pnl?farmId=&from=&to=` | Owner, Manager | Farm profit, idle overhead, cost by category |
+| GET | `/reports/daily-operations?farmId=&date=` | Owner, Manager | Day's running cost, 14-day series, projected profit per running cycle |
 | POST | `/ai/expense-draft` | Owner, Manager | Draft an expense from a sentence (not saved, rate limited) |
 
 ## Tests

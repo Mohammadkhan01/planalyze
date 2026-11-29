@@ -16,6 +16,10 @@
     @if (error(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
     @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
 
+    @if (forCycle(); as c) {
+      <div class="alert info" role="status">Adding an expense for <strong>{{ c.name }}</strong> ({{ c.unitName }}). The form below is set to that cycle.</div>
+    }
+
     <section class="card ai" aria-labelledby="ai-h">
       <div>
         <h2 id="ai-h">Describe it in your own words</h2>

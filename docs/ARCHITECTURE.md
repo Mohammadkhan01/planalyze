@@ -31,6 +31,24 @@ Money is integer minor units (paisa) inside the engine. `LargestRemainder` uses 
 
 Only `Operating` expenses reach profit. `Capital` and `NonFarm` spending is reported separately as "not counted in profit". Expenses are **append-only**: a correction is a new row with a signed delta (`AdjustsId`), so the audit trail is never edited. Client-generated ids make retries idempotent; a collision with another tenant's id returns 409 without leaking anything.
 
+## Daily operations and projected profit
+
+`GET /reports/daily-operations` answers "what does it cost to run the farm today, and how is each cycle going". It reuses the allocation engine for a single day, so the day's cost always agrees with the P&L.
+
+The projection is deliberately simple and explainable (`CycleOutlook`):
+
+```
+projected cost    = cost so far + recent daily running cost x days left until the expected end
+projected revenue = max(expected sales, sales so far)
+projected profit  = projected revenue - projected cost
+```
+
+- The owner supplies an **expected end date** and **expected total sales** per cycle. Without both, the status is `NoForecast` and no number is shown, rather than a guess.
+- **Recent daily running cost** is the average over the last 30 days (or since the cycle started). Stocking costs (category Seed: seed, chicks, fingerlings) are left out of the rate because they happen once at the start, but they still count in what has been spent.
+- Status from the projected margin: below 0% is `AtRisk`, below 15% is `Tight`, otherwise `OnTrack`.
+- Costs that are bought in lumps distort a run rate. Recording a purchase with the period it covers (for example three weeks of feed) spreads it across those days and keeps the figure steady.
+- A cycle past its expected end stops accruing projected cost and is flagged so it gets closed or re-forecast.
+
 ## Multi-tenancy and access control
 
 - Every business is a `Tenant`. Farm, unit, cycle, expense and sale rows carry a `TenantId` taken from the JWT, never from the request body.
