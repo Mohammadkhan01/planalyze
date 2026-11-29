@@ -9,10 +9,11 @@ import { plain } from './core/format';
 import { I18n, LANGUAGES } from './core/i18n.service';
 import { LanguageSwitch } from './core/language-switch';
 import { TPipe } from './core/t.pipe';
+import { SyncBanner } from './shared/sync-banner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, LanguageSwitch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, LanguageSwitch, SyncBanner],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

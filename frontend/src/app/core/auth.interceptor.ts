@@ -16,7 +16,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(withToken(sentToken)).pipe(
     catchError((error: unknown) => {
-      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || isAuthCall || !sentToken) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401 || isAuthCall || (!sentToken && !auth.offlineSession())) {
         return throwError(() => error);
       }
       // The access token has probably expired. Get a new one from the refresh cookie and replay the call once.
@@ -31,7 +31,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 function switchError(auth: AuthService, original: unknown) {
   return switchMap((ok: boolean) => {
     if (ok) return [true];
-    auth.logout();
+    // A refresh that failed for lack of a connection leaves the person signed in; only a refused one ends the session.
+    if (!auth.isAuthenticated()) auth.logout();
     return throwError(() => original);
   });
 }

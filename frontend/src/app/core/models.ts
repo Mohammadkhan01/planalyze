@@ -406,3 +406,162 @@ export interface BuyerStatement {
   due: number;
   lines: StatementLine[];
 }
+
+export type LivestockEventKind = 'Birth' | 'Purchase' | 'Death' | 'Sold' | 'Slaughtered' | 'Lost';
+export const LIVESTOCK_KINDS: readonly LivestockEventKind[] = ['Birth', 'Purchase', 'Death', 'Sold', 'Slaughtered', 'Lost'];
+
+export interface CreateLivestockEvent {
+  id: string;
+  cycleId: string;
+  date: string;
+  kind: LivestockEventKind;
+  count: number;
+  note: string | null;
+  buyer: string | null;
+  ratePerHead: number | null;
+  amountReceived: number | null;
+}
+
+export interface LivestockEvent {
+  id: string;
+  cycleId: string;
+  cycleName: string;
+  date: string;
+  kind: LivestockEventKind;
+  count: number;
+  note: string | null;
+  recordedBy: string;
+  buyer: string | null;
+  ratePerHead: number | null;
+  amount: number | null;
+  canDelete: boolean;
+}
+
+export interface LivestockSummary {
+  cycleId: string;
+  name: string;
+  enterprise: EnterpriseType;
+  unitName: string;
+  started: number;
+  births: number;
+  purchases: number;
+  deaths: number;
+  sold: number;
+  otherOut: number;
+  current: number;
+  mortalityPercent: number;
+}
+
+export type StockCategory = 'Feed' | 'Medicine' | 'Fertilizer' | 'Seed' | 'Other';
+export const STOCK_CATEGORIES: readonly StockCategory[] = ['Feed', 'Medicine', 'Fertilizer', 'Seed', 'Other'];
+export type StockMovementKind = 'In' | 'Use' | 'Adjust';
+
+export interface StockItem {
+  id: string;
+  farmId: string;
+  name: string;
+  category: StockCategory;
+  unit: string;
+  reorderLevel: number;
+  balance: number;
+  isLow: boolean;
+  lastMovement: string | null;
+}
+
+export interface StockItemBody {
+  id?: string;
+  farmId?: string;
+  name: string;
+  category: StockCategory;
+  unit: string;
+  reorderLevel: number;
+}
+
+export interface CreateStockMovement {
+  id: string;
+  itemId: string;
+  date: string;
+  kind: StockMovementKind;
+  quantity: number;
+  totalCost: number | null;
+  cycleId: string | null;
+  note: string | null;
+  supplier: string | null;
+  recordAsExpense: boolean;
+}
+
+export interface StockMovement {
+  id: string;
+  itemId: string;
+  itemName: string;
+  date: string;
+  kind: StockMovementKind;
+  quantity: number;
+  unit: string;
+  totalCost: number | null;
+  cycleName: string | null;
+  note: string | null;
+  recordedBy: string;
+  bookedAsExpense: boolean;
+}
+
+export type AttendanceStatus = 'Present' | 'HalfDay' | 'Absent';
+export type WagePaymentKind = 'Salary' | 'Advance';
+
+export interface Employee {
+  id: string;
+  farmId: string;
+  name: string;
+  phone: string | null;
+  dailyWage: number;
+  daysThisMonth: number;
+  earnedThisMonth: number;
+  paidThisMonth: number;
+  balance: number;
+}
+
+export interface AttendanceRow {
+  employeeId: string;
+  name: string;
+  dailyWage: number;
+  status: AttendanceStatus | null;
+}
+
+export interface WageStatementLine {
+  date: string;
+  kind: string;
+  description: string;
+  earned: number;
+  paid: number;
+  balanceAfter: number;
+}
+
+export interface WageStatement {
+  employeeId: string;
+  name: string;
+  balance: number;
+  lines: WageStatementLine[];
+}
+
+export interface Alert {
+  kind: 'routine-missed' | 'stock-low' | 'mortality-high' | 'cycle-overdue' | 'buyer-due' | 'wages-due';
+  severity: 'warning' | 'critical';
+  subject: string | null;
+  detail: string | null;
+  amount: number | null;
+  days: number | null;
+  link: string;
+}
+
+export interface DuplicateBuyers {
+  names: string[];
+  suggested: string;
+}
+
+export interface Queued {
+  queued: true;
+}
+
+export function isQueued(value: unknown): value is Queued {
+  return typeof value === 'object' && value !== null && (value as Queued).queued === true;
+}

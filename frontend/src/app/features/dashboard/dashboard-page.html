@@ -26,6 +26,8 @@
 
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
+    <app-alerts-panel />
+
     @if (loading() && !report()) {
       <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Calculating...' | t }}</p>
     }

@@ -58,6 +58,21 @@ export const routes: Routes = [
     canActivate: [authGuard, financeGuard],
     loadComponent: () => import('./features/buyers/buyers-page').then((m) => m.BuyersPage),
   },
+  {
+    path: 'livestock',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/livestock/livestock-page').then((m) => m.LivestockPage),
+  },
+  {
+    path: 'stock',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/stock/stock-page').then((m) => m.StockPage),
+  },
+  {
+    path: 'wages',
+    canActivate: [authGuard, financeGuard],
+    loadComponent: () => import('./features/wages/wages-page').then((m) => m.WagesPage),
+  },
   { path: 'cycles', redirectTo: 'activity' },
   { path: '**', redirectTo: '' },
 ];

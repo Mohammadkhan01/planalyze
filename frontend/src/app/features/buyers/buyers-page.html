@@ -3,7 +3,10 @@
     <h1>{{ 'Buyers' | t }}</h1>
     <p>{{ 'Who owes you money, and every payment they have made.' | t }}</p>
   </div>
-  <button type="button" class="btn primary" (click)="pay()">{{ 'A buyer paid money' | t }}</button>
+  <div class="row">
+    <button type="button" class="btn" (click)="exportList()">{{ 'Download CSV' | t }}</button>
+    <button type="button" class="btn primary" (click)="pay()">{{ 'A buyer paid money' | t }}</button>
+  </div>
 </div>
 
 @if (farm.loaded() && farm.farms().length === 0) {
@@ -15,6 +18,13 @@
   <div class="stack">
     @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @for (g of duplicates(); track g.suggested) {
+      <div class="alert warn" role="status">
+        <div>{{ 'These names may be the same buyer:' | t }} <strong>{{ g.names.join(', ') }}</strong></div>
+        <button type="button" class="btn small" (click)="merge(g)">{{ 'Combine into {name}' | t:{ name: g.suggested } }}</button>
+      </div>
+    }
 
     @if (rows(); as list) {
       <div class="stat-row">
@@ -92,6 +102,12 @@
         </table>
       </div>
     }
-    <div class="modal-actions"><button type="button" class="btn" (click)="statementDialog.close()">{{ 'Close' | t }}</button></div>
+    <div class="modal-actions">
+      @if (loadedStatement()) {
+        <button type="button" class="btn" (click)="print()">{{ 'Print' | t }}</button>
+        <button type="button" class="btn" (click)="exportStatement()">{{ 'Download CSV' | t }}</button>
+      }
+      <button type="button" class="btn" (click)="statementDialog.close()">{{ 'Close' | t }}</button>
+    </div>
   </div>
 </dialog>

@@ -1,12 +1,13 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { didYouMean } from '../../core/buyer-names';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { newId, niceDate, plain, taka, toIso, today } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
-import { CollectionEntry, CollectionKind, CollectionList, CollectionSuggestions, EnterpriseType } from '../../core/models';
+import { CollectionEntry, CollectionKind, CollectionList, CollectionSuggestions, EnterpriseType, isQueued } from '../../core/models';
 import { TPipe } from '../../core/t.pipe';
 import { PaymentDialog, PaymentSaved } from '../buyers/payment-dialog';
 
@@ -96,6 +97,15 @@ export class CollectPage {
     return buyer?.rates.find((r) => r.product.toLowerCase() === product)?.rate ?? null;
   });
 
+  protected readonly buyerGuess = computed(() => {
+    this.tick();
+    return didYouMean(this.form.controls.buyer.value, this.buyerNames());
+  });
+
+  protected useBuyer(name: string): void {
+    this.form.controls.buyer.setValue(name);
+  }
+
   protected readonly buyerNames = computed(() => this.suggestions().buyers.map((b) => b.name));
 
   protected readonly showMoney = computed(() => this.list()?.items.some((i) => i.amount !== null) ?? false);
@@ -184,7 +194,13 @@ export class CollectPage {
       .subscribe({
         next: (entry) => {
           this.saving.set(false);
-          this.notice.set(this.savedMessage(entry, money));
+          if (isQueued(entry)) {
+            this.notice.set(() => this.i18n.t('Saved on this phone: {qty} {unit} of {name}. It will be sent when you are online.', {
+              qty: v.quantity!, unit: this.i18n.t(info.unit ?? (v.unit.trim() || 'unit')), name: this.i18n.t(info.named ? v.product.trim() : info.label),
+            }));
+          } else {
+            this.notice.set(this.savedMessage(entry, money));
+          }
           this.entryId = newId();
           this.form.patchValue({ quantity: null, note: '', received: 0, ...(info.named ? { product: '' } : {}) });
           this.form.controls.quantity.markAsUntouched();
@@ -203,7 +219,10 @@ export class CollectPage {
   }
 
   protected onPaymentSaved(p: PaymentSaved): void {
-    this.notice.set(() => this.i18n.t('Payment of {amount} from {buyer} recorded.', { amount: taka(p.amount), buyer: p.buyer }));
+    this.notice.set(() =>
+      this.i18n.t(p.queued ? 'Saved on this phone: payment of {amount} from {buyer}. It will be sent when you are online.' : 'Payment of {amount} from {buyer} recorded.', {
+        amount: taka(p.amount), buyer: p.buyer,
+      }));
     const farmId = this.farm.selected()?.id;
     if (farmId) this.api.collectionSuggestions(farmId).subscribe({ next: (s) => this.suggestions.set(s) });
   }

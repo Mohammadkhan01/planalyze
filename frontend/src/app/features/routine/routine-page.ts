@@ -6,14 +6,15 @@ import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { digits, longDate, plain, timeOfDay, toIso, today } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
-import { RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask } from '../../core/models';
+import { RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, isQueued } from '../../core/models';
+import { AlertsPanel } from '../../shared/alerts-panel';
 import { TPipe } from '../../core/t.pipe';
 
 type Which = 'today' | 'yesterday';
 
 @Component({
   selector: 'app-routine-page',
-  imports: [ReactiveFormsModule, TPipe],
+  imports: [ReactiveFormsModule, TPipe, AlertsPanel],
   templateUrl: './routine-page.html',
   styleUrl: './routine-page.scss',
 })
@@ -89,14 +90,17 @@ export class RoutinePage {
     this.busyTask.set(item.taskId);
     this.error.set(null);
     this.api.setTaskDone(item.taskId, this.dateIso(), next).subscribe({
-      next: (updated) => {
+      next: (result) => {
         this.day.update((d) => {
           if (!d) return d;
-          const items = d.items.map((i) => (i.taskId === updated.taskId ? updated : i));
+          const items = d.items.map((i) => {
+            if (i.taskId !== item.taskId) return i;
+            return isQueued(result) ? { ...i, done: next } : result;
+          });
           return { ...d, items, done: items.filter((i) => i.done).length };
         });
         this.busyTask.set(null);
-        if (this.auth.canSeeFinance()) this.loadHistory(farmId);
+        if (!isQueued(result) && this.auth.canSeeFinance()) this.loadHistory(farmId);
       },
       error: (e) => {
         this.error.set(describeError(e));

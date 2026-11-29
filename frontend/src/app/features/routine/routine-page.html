@@ -18,6 +18,8 @@
   <div class="stack">
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
+    @if (which() === 'today') { <app-alerts-panel /> }
+
     @if (loading() && !day()) {
       <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
     }

@@ -1,0 +1,189 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Stock' | t }}</h1>
+    <p>{{ 'Feed, medicine and other supplies. Record what you buy and what you use, and see what is left.' | t }}</p>
+  </div>
+  <div class="row">
+    @if (auth.canSeeFinance()) {
+      <button type="button" class="btn" (click)="openItem(null)">{{ 'Add an item' | t }}</button>
+      <button type="button" class="btn" (click)="exportCsv()">{{ 'Download CSV' | t }}</button>
+      <button type="button" class="btn" (click)="openMove('In')">{{ 'Bought stock' | t }}</button>
+    }
+    <button type="button" class="btn primary" (click)="openMove('Use')">{{ 'Record use' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (items(); as list) {
+      @if (lowCount() > 0) {
+        <div class="alert warn" role="status">{{ lowCount() === 1 ? ('1 item is running low.' | t) : i18n.t('{n} items are running low.', { n: plain(lowCount()) }) }}</div>
+      }
+
+      @if (list.length === 0) {
+        <div class="card empty">
+          <strong>{{ 'No stock items yet' | t }}</strong>
+          <span>{{ 'Add the feed, medicine and supplies you keep, such as "Broiler feed" in kg.' | t }}</span>
+          @if (auth.canSeeFinance()) { <button type="button" class="btn primary" (click)="openItem(null)">{{ 'Add an item' | t }}</button> }
+        </div>
+      } @else {
+        <section class="card panel">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th>{{ 'Item' | t }}</th><th class="hide-sm">{{ 'Type' | t }}</th><th class="num">{{ 'In stock' | t }}</th><th class="num hide-sm">{{ 'Warn me at' | t }}</th><th class="hide-sm">{{ 'Last change' | t }}</th></tr>
+              </thead>
+              <tbody>
+                @for (i of list; track i.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ i.name }}</strong>
+                      @if (i.isLow) { <span class="badge warn">{{ 'Low' | t }}</span> }
+                      <div class="actions">
+                        <button type="button" class="btn small primary" (click)="openMove('Use', i.id)">{{ 'Used' | t }}</button>
+                        @if (auth.canSeeFinance()) {
+                          <button type="button" class="btn small" (click)="openMove('In', i.id)">{{ 'Bought' | t }}</button>
+                          <button type="button" class="btn small" (click)="openItem(i)">{{ 'Edit' | t }}</button>
+                          <button type="button" class="btn small" (click)="retire(i)">{{ 'Remove' | t }}</button>
+                        }
+                      </div>
+                    </td>
+                    <td class="hide-sm">{{ i.category | t }}</td>
+                    <td class="num" [class.neg]="i.isLow"><strong>{{ plain(i.balance) }}</strong> {{ i.unit | t }}</td>
+                    <td class="num hide-sm">{{ i.reorderLevel > 0 ? plain(i.reorderLevel) : '-' }}</td>
+                    <td class="hide-sm">{{ i.lastMovement ? niceDate(i.lastMovement) : '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (history().length > 0) {
+        <section class="card panel">
+          <h2>{{ 'Last 30 days' | t }}</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Date' | t }}</th><th>{{ 'Item' | t }}</th><th>{{ 'What happened' | t }}</th><th class="num">{{ 'Quantity' | t }}</th>
+                  @if (auth.canSeeFinance()) { <th class="num hide-sm">{{ 'Cost' | t }}</th> }
+                  <th class="hide-sm">{{ 'By' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of history(); track m.id) {
+                  <tr>
+                    <td>{{ niceDate(m.date) }}</td>
+                    <td>{{ m.itemName }}</td>
+                    <td>
+                      {{ kindLabel(m.kind) | t }}
+                      @if (m.cycleName) { <span class="muted"> · {{ m.cycleName }}</span> }
+                      @if (m.note) { <div class="muted small">{{ m.note }}</div> }
+                    </td>
+                    <td class="num" [class.pos]="m.kind === 'In'" [class.neg]="m.kind === 'Use'">{{ m.kind === 'Use' ? '-' : '+' }}{{ plain(m.quantity) }} {{ m.unit | t }}</td>
+                    @if (auth.canSeeFinance()) { <td class="num hide-sm">{{ m.totalCost === null ? '-' : taka(m.totalCost) }}</td> }
+                    <td class="hide-sm">{{ m.recordedBy }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<dialog #moveDialog class="modal" aria-labelledby="mv-h">
+  <form class="modal-body" [formGroup]="moveForm" (ngSubmit)="saveMove()" novalidate>
+    <h2 id="mv-h">{{ kindLabel(kind()) | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="mv-item">{{ 'Item' | t }}</label>
+        <select id="mv-item" class="input" formControlName="itemId" [class.invalid]="moveForm.controls.itemId.touched && moveForm.controls.itemId.invalid">
+          <option value="">{{ 'Choose...' | t }}</option>
+          @for (i of items() ?? []; track i.id) { <option [value]="i.id">{{ i.name }} ({{ plain(i.balance) }} {{ i.unit | t }})</option> }
+        </select>
+      </div>
+      @if (auth.canSeeFinance()) {
+        <div class="field">
+          <label for="mv-kind">{{ 'What happened' | t }}</label>
+          <select id="mv-kind" class="input" formControlName="kind">
+            <option value="Use">{{ 'Used' | t }}</option>
+            <option value="In">{{ 'Bought' | t }}</option>
+            <option value="Adjust">{{ 'Correction' | t }}</option>
+          </select>
+        </div>
+      }
+      <div class="field">
+        <label for="mv-qty">{{ 'Quantity' | t }}@if (chosen(); as c) { ({{ c.unit | t }}) }</label>
+        <input id="mv-qty" type="number" inputmode="decimal" step="any" class="input" formControlName="quantity"
+               [class.invalid]="moveForm.controls.quantity.touched && moveForm.controls.quantity.invalid" />
+      </div>
+      <div class="field"><label for="mv-date">{{ 'Date' | t }}</label><input id="mv-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      @if (kind() === 'Use') {
+        <div class="field">
+          <label for="mv-cycle">{{ 'Used for (optional)' | t }}</label>
+          <select id="mv-cycle" class="input" formControlName="cycleId">
+            <option value="">{{ 'Not for one cycle' | t }}</option>
+            @for (c of cycles(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+        </div>
+      }
+      @if (kind() === 'In') {
+        <div class="field"><label for="mv-cost">{{ 'Total price paid' | t }}</label><input id="mv-cost" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="totalCost" /></div>
+        <div class="field"><label for="mv-supplier">{{ 'Bought from (optional)' | t }}</label><input id="mv-supplier" class="input" formControlName="supplier" /></div>
+      }
+      <div class="field"><label for="mv-note">{{ 'Note (optional)' | t }}</label><input id="mv-note" class="input" formControlName="note" /></div>
+    </div>
+    @if (kind() === 'In') {
+      <label class="check"><input type="checkbox" formControlName="recordAsExpense" /> {{ 'Also add this to expenses' | t }}</label>
+    }
+    @if (kind() === 'Adjust') {
+      <p class="muted small">{{ 'Use a minus sign to take stock off, for example after a count shows less than the app says.' | t }}</p>
+    }
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeMove()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #itemDialog class="modal" aria-labelledby="it-h">
+  <form class="modal-body" [formGroup]="itemForm" (ngSubmit)="saveItem()" novalidate>
+    <h2 id="it-h">{{ editing() ? ('Edit item' | t) : ('Add an item' | t) }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field"><label for="it-name">{{ 'Name' | t }}</label><input id="it-name" class="input" formControlName="name" [class.invalid]="itemForm.controls.name.touched && itemForm.controls.name.invalid" /></div>
+      <div class="field">
+        <label for="it-cat">{{ 'Type' | t }}</label>
+        <select id="it-cat" class="input" formControlName="category">
+          @for (c of categories; track c) { <option [value]="c">{{ c | t }}</option> }
+        </select>
+      </div>
+      <div class="field"><label for="it-unit">{{ 'Unit (kg, bag, dose...)' | t }}</label><input id="it-unit" class="input" formControlName="unit" /></div>
+      <div class="field">
+        <label for="it-reorder">{{ 'Warn me when it falls to' | t }}</label>
+        <input id="it-reorder" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="reorderLevel" />
+        <span class="hint">{{ 'Leave 0 for no warning.' | t }}</span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeItem()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>

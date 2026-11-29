@@ -3,6 +3,7 @@
     <h1>{{ 'Expenses' | t }}</h1>
     <p>{{ 'Record each cost once. FarmOps shares it across the cycles it served when it works out profit.' | t }}</p>
   </div>
+  <button type="button" class="btn" (click)="exportCsv()">{{ 'Download CSV' | t }}</button>
 </div>
 
 @if (farm.loaded() && farm.farms().length === 0) {
@@ -70,9 +71,10 @@
           <div class="field">
             <label for="e-amount">{{ 'Amount (৳)' | t }}</label>
             <input id="e-amount" type="number" step="0.01" min="0" class="input" formControlName="amount"
-                   [class.invalid]="form.controls.amount.invalid && form.controls.amount.touched" [class.low]="isLow('amount')" />
+                   [class.invalid]="form.controls.amount.invalid && form.controls.amount.touched" [class.low]="isLow('amount') || isOcr('amount')" />
             @if (form.controls.amount.invalid && form.controls.amount.touched) { <span class="field-error">{{ 'Enter an amount above zero.' | t }}</span> }
             @if (isLow('amount')) { <span class="hint-low">{{ 'Not sure about this amount' | t }}</span> }
+            @if (isOcr('amount')) { <span class="hint-low">{{ 'Read from the photo. Please check it.' | t }}</span> }
           </div>
           <div class="field">
             <label for="e-cat">{{ 'Category' | t }}</label>
@@ -83,7 +85,8 @@
           </div>
           <div class="field">
             <label for="e-date">{{ 'Date paid' | t }}</label>
-            <input id="e-date" type="date" class="input" formControlName="expenseDate" [class.low]="isLow('date')" />
+            <input id="e-date" type="date" class="input" formControlName="expenseDate" [class.low]="isLow('date') || isOcr('date')" />
+            @if (isOcr('date')) { <span class="hint-low">{{ 'Read from the photo. Please check it.' | t }}</span> }
           </div>
           <div class="field">
             <label for="e-nature">{{ 'Type' | t }}</label>
@@ -162,7 +165,8 @@
         <div class="form-grid">
           <div class="field">
             <label for="e-vendor">{{ 'Paid to (optional)' | t }}</label>
-            <input id="e-vendor" class="input" formControlName="vendor" maxlength="120" />
+            <input id="e-vendor" class="input" formControlName="vendor" maxlength="120" [class.low]="isOcr('vendor')" />
+            @if (isOcr('vendor')) { <span class="hint-low">{{ 'Read from the photo. Please check it.' | t }}</span> }
           </div>
           <div class="field span-2">
             <label for="e-note">{{ 'Note (optional)' | t }}</label>
@@ -178,12 +182,18 @@
             <span class="muted small">{{ 'JPEG, PNG, WebP or PDF, up to 5 MB each. It is saved with the expense.' | t }}</span>
           </div>
           @if (fileError(); as message) { <span class="field-error" role="alert">{{ message }}</span> }
+          @if (ocrMessage(); as message) { <span class="hint-low" role="status">{{ message }}</span> }
           @if (pending().length > 0) {
             <ul class="pending" role="list">
               @for (p of pending(); track p) {
                 <li>
                   @if (p.previewUrl) { <img [src]="p.previewUrl" alt="" /> } @else { <span class="pdf" aria-hidden="true">PDF</span> }
                   <span class="name">{{ p.file.name }} <span class="muted small">({{ size(p.file.size) }})</span></span>
+                  @if (p.previewUrl) {
+                    <button type="button" class="btn small" [disabled]="!canRead(p)" (click)="readBill(p)">
+                      @if (reading() === p) { <span class="spinner" aria-hidden="true"></span> {{ 'Reading...' | t }} } @else { {{ 'Read amount and date' | t }} }
+                    </button>
+                  }
                   <button type="button" class="btn small ghost" (click)="dropPending(p)">{{ 'Remove' | t }}</button>
                 </li>
               }

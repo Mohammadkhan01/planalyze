@@ -1,9 +1,12 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
+import { OfflineQueue } from './offline-queue.service';
 import {
   Cycle, CyclePnl, CreateExpense, DailyOperations, CreateSale, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   BillFile, BuyerBalance, BuyerStatement, CollectionList, CollectionEntry, CollectionSuggestions, CreateCollection,
+  Alert, CreateLivestockEvent, CreateStockMovement, DuplicateBuyers, Employee, AttendanceRow, AttendanceStatus, LivestockEvent, LivestockSummary,
+  Queued, StockItem, StockItemBody, StockMovement, WagePaymentKind, WageStatement,
   Farm, FarmPnl, PagedResult, ProductionUnit, RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, Sale, TeamMember, UnitType, UserRole,
 } from './models';
 
@@ -29,6 +32,7 @@ export interface ExpenseFilter {
 @Injectable({ providedIn: 'root' })
 export class FarmApi {
   private readonly http = inject(HttpClient);
+  private readonly offline = inject(OfflineQueue);
 
   farms(): Observable<Farm[]> {
     return this.http.get<Farm[]>(`${API}/farms`);
@@ -120,8 +124,8 @@ export class FarmApi {
   routineHistory(farmId: string, days = 7): Observable<RoutineHistoryPoint[]> {
     return this.http.get<RoutineHistoryPoint[]>(`${API}/routine/history`, { params: params({ farmId, days }) });
   }
-  setTaskDone(taskId: string, date: string, done: boolean): Observable<RoutineItem> {
-    return this.http.put<RoutineItem>(`${API}/routine/tasks/${taskId}/completions/${date}`, { done });
+  setTaskDone(taskId: string, date: string, done: boolean): Observable<RoutineItem | Queued> {
+    return this.offline.send<RoutineItem>('PUT', `${API}/routine/tasks/${taskId}/completions/${date}`, { done }, 'Daily routine tick');
   }
   addRoutineTask(body: { farmId: string; title: string; start: string; end: string }): Observable<RoutineTask> {
     return this.http.post<RoutineTask>(`${API}/routine/tasks`, body);
@@ -142,8 +146,8 @@ export class FarmApi {
   collectionSuggestions(farmId: string): Observable<CollectionSuggestions> {
     return this.http.get<CollectionSuggestions>(`${API}/collections/suggestions`, { params: params({ farmId }) });
   }
-  createCollection(body: CreateCollection): Observable<CollectionEntry> {
-    return this.http.post<CollectionEntry>(`${API}/collections`, body);
+  createCollection(body: CreateCollection): Observable<CollectionEntry | Queued> {
+    return this.offline.send<CollectionEntry>('POST', `${API}/collections`, body, 'Collection');
   }
 
   buyers(farmId: string): Observable<BuyerBalance[]> {
@@ -153,7 +157,84 @@ export class FarmApi {
     return this.http.get<BuyerStatement>(`${API}/buyers/statement`, { params: params({ farmId, buyer }) });
   }
   recordBuyerPayment(body: { id: string; farmId: string; buyer: string; date: string; amount: number; note: string | null }): Observable<unknown> {
-    return this.http.post(`${API}/buyers/payments`, body);
+    return this.offline.send('POST', `${API}/buyers/payments`, body, 'Buyer payment');
+  }
+  buyerDuplicates(farmId: string): Observable<DuplicateBuyers[]> {
+    return this.http.get<DuplicateBuyers[]>(`${API}/buyers/duplicates`, { params: params({ farmId }) });
+  }
+  mergeBuyers(farmId: string, from: string, into: string): Observable<number> {
+    return this.http.post<number>(`${API}/buyers/merge`, { farmId, from, into });
+  }
+
+  alerts(farmId: string): Observable<Alert[]> {
+    return this.http.get<Alert[]>(`${API}/alerts`, { params: params({ farmId }) });
+  }
+
+  livestockSummary(farmId: string): Observable<LivestockSummary[]> {
+    return this.http.get<LivestockSummary[]>(`${API}/livestock/summary`, { params: params({ farmId }) });
+  }
+  livestockEvents(farmId: string, days = 30): Observable<LivestockEvent[]> {
+    return this.http.get<LivestockEvent[]>(`${API}/livestock/events`, { params: params({ farmId, days }) });
+  }
+  recordLivestockEvent(body: CreateLivestockEvent): Observable<LivestockEvent | Queued> {
+    return this.offline.send<LivestockEvent>('POST', `${API}/livestock/events`, body, 'Livestock entry');
+  }
+  deleteLivestockEvent(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/livestock/events/${id}`);
+  }
+
+  stockItems(farmId: string): Observable<StockItem[]> {
+    return this.http.get<StockItem[]>(`${API}/stock/items`, { params: params({ farmId }) });
+  }
+  createStockItem(body: StockItemBody): Observable<StockItem> {
+    return this.http.post<StockItem>(`${API}/stock/items`, body);
+  }
+  updateStockItem(id: string, body: StockItemBody): Observable<StockItem> {
+    return this.http.put<StockItem>(`${API}/stock/items/${id}`, body);
+  }
+  retireStockItem(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/stock/items/${id}`);
+  }
+  recordStock(body: CreateStockMovement): Observable<StockMovement | Queued> {
+    return this.offline.send<StockMovement>('POST', `${API}/stock/movements`, body, 'Stock entry');
+  }
+  stockHistory(farmId: string, itemId?: string, days = 30): Observable<StockMovement[]> {
+    return this.http.get<StockMovement[]>(`${API}/stock/movements`, { params: params({ farmId, itemId, days }) });
+  }
+
+  employees(farmId: string): Observable<Employee[]> {
+    return this.http.get<Employee[]>(`${API}/wages/employees`, { params: params({ farmId }) });
+  }
+  addEmployee(body: { id?: string; farmId: string; name: string; phone: string | null; dailyWage: number }): Observable<Employee> {
+    return this.http.post<Employee>(`${API}/wages/employees`, body);
+  }
+  updateEmployee(id: string, body: { name: string; phone: string | null; dailyWage: number }): Observable<Employee> {
+    return this.http.put<Employee>(`${API}/wages/employees/${id}`, body);
+  }
+  retireEmployee(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/wages/employees/${id}`);
+  }
+  attendance(farmId: string, date: string): Observable<AttendanceRow[]> {
+    return this.http.get<AttendanceRow[]>(`${API}/wages/attendance`, { params: params({ farmId, date }) });
+  }
+  setAttendance(employeeId: string, date: string, status: AttendanceStatus): Observable<AttendanceRow | Queued> {
+    return this.offline.send<AttendanceRow>('PUT', `${API}/wages/attendance`, { employeeId, date, status }, 'Attendance');
+  }
+  payWages(body: { id: string; employeeId: string; date: string; amount: number; kind: WagePaymentKind; note: string | null; recordAsExpense: boolean }): Observable<unknown> {
+    return this.http.post(`${API}/wages/payments`, body);
+  }
+  wageStatement(employeeId: string): Observable<WageStatement> {
+    return this.http.get<WageStatement>(`${API}/wages/employees/${employeeId}/statement`);
+  }
+
+  downloadCsv(path: string, query: Record<string, string | undefined>): Observable<{ blob: Blob; filename: string }> {
+    return this.http.get(`${API}/exports/${path}`, { params: params(query), responseType: 'blob', observe: 'response' }).pipe(
+      map((r) => {
+        const header = r.headers.get('content-disposition') ?? '';
+        const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header);
+        return { blob: r.body as Blob, filename: match ? decodeURIComponent(match[1]) : `farmops-${path}.csv` };
+      }),
+    );
   }
 
   draftExpense(text: string): Observable<ExpenseDraft> {

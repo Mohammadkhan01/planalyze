@@ -1,0 +1,164 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Wages' | t }}</h1>
+    <p>{{ 'Who worked, what they have earned, and what you have paid.' | t }}</p>
+  </div>
+  <div class="row">
+    <button type="button" class="btn" (click)="exportCsv()">{{ 'Download CSV' | t }}</button>
+    <button type="button" class="btn primary" (click)="openEmployee(null)">{{ 'Add a worker' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (employees(); as list) {
+      <div class="stat-row">
+        <div class="stat card"><span class="label">{{ 'Earned this month' | t }}</span><span class="value">{{ taka(monthEarned()) }}</span></div>
+        <div class="stat card"><span class="label">{{ 'Still owed to workers' | t }}</span><span class="value" [class.neg]="totalOwed() > 0">{{ taka(totalOwed()) }}</span></div>
+      </div>
+
+      @if (list.length === 0) {
+        <div class="card empty">
+          <strong>{{ 'No workers yet' | t }}</strong>
+          <span>{{ 'Add the people who work on the farm and their daily pay. Then mark attendance each day.' | t }}</span>
+          <button type="button" class="btn primary" (click)="openEmployee(null)">{{ 'Add a worker' | t }}</button>
+        </div>
+      } @else {
+        <section class="card panel">
+          <div class="panel-head">
+            <h2>{{ 'Attendance' | t }}</h2>
+            <div class="field inline">
+              <label for="w-date" class="visually-hidden">{{ 'Date' | t }}</label>
+              <input id="w-date" type="date" class="input" [value]="date()" [max]="today()" (change)="changeDate($any($event.target).value)" />
+            </div>
+          </div>
+          <ul class="attendance">
+            @for (row of sheet(); track row.employeeId) {
+              <li>
+                <span class="who"><strong>{{ row.name }}</strong> <span class="muted small">{{ taka(row.dailyWage) }} / {{ 'day' | t }}</span></span>
+                <span class="seg" role="group" [attr.aria-label]="row.name">
+                  @for (s of statuses; track s.value) {
+                    <button type="button" [class.on]="statusOf(row) === s.value" [attr.aria-pressed]="statusOf(row) === s.value" (click)="mark(row, s.value)">{{ s.label | t }}</button>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="card panel">
+          <h2>{{ 'Pay and balances' | t }}</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Worker' | t }}</th><th class="num hide-sm">{{ 'Days this month' | t }}</th><th class="num hide-sm">{{ 'Earned this month' | t }}</th>
+                  <th class="num hide-sm">{{ 'Paid this month' | t }}</th><th class="num">{{ 'Owed' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of list; track e.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ e.name }}</strong>
+                      <div class="muted small">{{ taka(e.dailyWage) }} / {{ 'day' | t }}@if (e.phone) { · {{ e.phone }} }</div>
+                      <div class="actions">
+                        <button type="button" class="btn small primary" (click)="openPay(e)">{{ 'Pay' | t }}</button>
+                        <button type="button" class="btn small" (click)="openStatement(e)">{{ 'Statement' | t }}</button>
+                        <button type="button" class="btn small" (click)="openEmployee(e)">{{ 'Edit' | t }}</button>
+                        <button type="button" class="btn small" (click)="retire(e)">{{ 'Remove' | t }}</button>
+                      </div>
+                    </td>
+                    <td class="num hide-sm">{{ plain(e.daysThisMonth) }}</td>
+                    <td class="num hide-sm">{{ taka(e.earnedThisMonth) }}</td>
+                    <td class="num hide-sm">{{ taka(e.paidThisMonth) }}</td>
+                    <td class="num" [class.neg]="e.balance > 0"><strong>{{ taka(e.balance) }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<dialog #employeeDialog class="modal" aria-labelledby="em-h">
+  <form class="modal-body" [formGroup]="employeeForm" (ngSubmit)="saveEmployee()" novalidate>
+    <h2 id="em-h">{{ editing() ? ('Edit worker' | t) : ('Add a worker' | t) }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field"><label for="em-name">{{ 'Name' | t }}</label><input id="em-name" class="input" formControlName="name" [class.invalid]="employeeForm.controls.name.touched && employeeForm.controls.name.invalid" /></div>
+      <div class="field"><label for="em-phone">{{ 'Phone (optional)' | t }}</label><input id="em-phone" class="input" inputmode="tel" formControlName="phone" /></div>
+      <div class="field">
+        <label for="em-wage">{{ 'Daily pay' | t }}</label>
+        <input id="em-wage" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="dailyWage" [class.invalid]="employeeForm.controls.dailyWage.touched && employeeForm.controls.dailyWage.invalid" />
+        <span class="hint">{{ 'A change applies to days from now on. Days already marked keep the old rate.' | t }}</span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeEmployee()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #payDialog class="modal" aria-labelledby="py-h">
+  <form class="modal-body" [formGroup]="payForm" (ngSubmit)="savePay()" novalidate>
+    <h2 id="py-h">{{ 'Pay' | t }}@if (paying(); as p) {: {{ p.name }}}</h2>
+    @if (paying(); as p) { <p class="muted small">{{ 'Owed' | t }}: <strong>{{ taka(p.balance) }}</strong></p> }
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field"><label for="py-amount">{{ 'Amount' | t }}</label><input id="py-amount" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="amount" [class.invalid]="payForm.controls.amount.touched && payForm.controls.amount.invalid" /></div>
+      <div class="field">
+        <label for="py-kind">{{ 'Type' | t }}</label>
+        <select id="py-kind" class="input" formControlName="kind"><option value="Salary">{{ 'Salary' | t }}</option><option value="Advance">{{ 'Advance' | t }}</option></select>
+      </div>
+      <div class="field"><label for="py-date">{{ 'Date' | t }}</label><input id="py-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      <div class="field"><label for="py-note">{{ 'Note (optional)' | t }}</label><input id="py-note" class="input" formControlName="note" /></div>
+    </div>
+    <label class="check"><input type="checkbox" formControlName="recordAsExpense" /> {{ 'Also add this to expenses as Labor' | t }}</label>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closePay()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save payment' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #statementDialog class="modal wide" aria-labelledby="ws-h">
+  <div class="modal-body">
+    <h2 id="ws-h">{{ 'Statement' | t }}@if (statement(); as s) {: {{ s.name }}}</h2>
+    @if (!statement()) { <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p> }
+    @if (statement(); as s) {
+      <p>{{ 'Owed' | t }}: <strong [class.neg]="s.balance > 0">{{ taka(s.balance) }}</strong></p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>{{ 'Date' | t }}</th><th>{{ 'What' | t }}</th><th class="num">{{ 'Earned' | t }}</th><th class="num">{{ 'Paid' | t }}</th><th class="num">{{ 'Owed after' | t }}</th></tr></thead>
+          <tbody>
+            @for (l of s.lines; track $index) {
+              <tr>
+                <td>{{ niceDate(l.date) }}</td>
+                <td>{{ describe(l.kind, l.description) }}</td>
+                <td class="num">{{ l.earned > 0 ? taka(l.earned) : '-' }}</td>
+                <td class="num">{{ l.paid > 0 ? taka(l.paid) : '-' }}</td>
+                <td class="num">{{ taka(l.balanceAfter) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="modal-actions"><button type="button" class="btn" (click)="closeStatement()">{{ 'Close' | t }}</button></div>
+  </div>
+</dialog>

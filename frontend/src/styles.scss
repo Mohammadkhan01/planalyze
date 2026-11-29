@@ -164,3 +164,20 @@ dialog.modal { border: 1px solid var(--border); border-radius: var(--radius); ba
 .alert ul { margin: 4px 0 0; padding-left: 18px; }
 
 html[lang='bn'] body { line-height: 1.65; }
+
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--surface);
+  button { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600; color: var(--muted);
+    &.on { background: var(--accent); color: #fff; } } }
+
+@media print {
+  .topbar, .side, .scrim, .modal-actions, app-sync-banner, .page-head .btn, .actions { display: none !important; }
+  body { background: #fff; }
+  .shell, .shell.signed-in { display: block; }
+  body.print-dialog main .page-head, body.print-dialog main .stack { display: none !important; }
+  dialog.modal[open] { position: static; inset: auto; width: 100%; max-width: none; max-height: none; margin: 0; border: 0; box-shadow: none; }
+  dialog.modal::backdrop { display: none; }
+  .card { box-shadow: none; }
+}

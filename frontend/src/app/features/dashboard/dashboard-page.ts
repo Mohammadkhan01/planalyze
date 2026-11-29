@@ -12,11 +12,12 @@ import { buildProjection } from '../../core/projection';
 import { DonutChart } from './donut-chart';
 import { ProfitBars } from './profit-bars';
 import { ProjectionChart } from './projection-chart';
+import { AlertsPanel } from '../../shared/alerts-panel';
 import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [ReactiveFormsModule, RouterLink, TPipe, ProfitBars, DonutChart, ProjectionChart],
+  imports: [ReactiveFormsModule, RouterLink, TPipe, ProfitBars, DonutChart, ProjectionChart, AlertsPanel],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })

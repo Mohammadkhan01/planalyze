@@ -77,6 +77,9 @@
                 <datalist id="buyer-names">
                   @for (b of suggestions().buyers; track b.name) { <option [value]="b.name"></option> }
                 </datalist>
+                @if (buyerGuess(); as guess) {
+                  <button type="button" class="link" (click)="useBuyer(guess)">{{ 'Did you mean {name}?' | t:{ name: guess } }}</button>
+                }
               </div>
               <div class="field">
                 <label for="c-rate">{{ 'Rate per unit' | t }}</label>

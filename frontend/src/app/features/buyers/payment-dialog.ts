@@ -3,11 +3,13 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { FarmApi } from '../../core/farm-api.service';
 import { newId, today } from '../../core/format';
+import { isQueued } from '../../core/models';
 import { TPipe } from '../../core/t.pipe';
 
 export interface PaymentSaved {
   buyer: string;
   amount: number;
+  queued: boolean;
 }
 
 /** Records money a buyer hands over on a later day. Shared by the Collect and Buyers pages. */
@@ -83,10 +85,10 @@ export class PaymentDialog {
     this.api
       .recordBuyerPayment({ id: this.paymentId, farmId, buyer: v.buyer.trim(), date: v.date, amount: v.amount!, note: v.note.trim() || null })
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.saving.set(false);
           this.dlg().nativeElement.close();
-          this.saved.emit({ buyer: v.buyer.trim(), amount: v.amount! });
+          this.saved.emit({ buyer: v.buyer.trim(), amount: v.amount!, queued: isQueued(result) });
         },
         error: (e) => {
           this.error.set(describeError(e));

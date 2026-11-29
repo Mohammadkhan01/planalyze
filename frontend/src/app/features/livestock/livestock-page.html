@@ -1,0 +1,144 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Livestock' | t }}</h1>
+    <p>{{ 'Births, deaths and sales of animals and birds, so the head count is always right.' | t }}</p>
+  </div>
+  <button type="button" class="btn primary" (click)="open()">{{ 'Record an entry' | t }}</button>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (summary(); as list) {
+      <div class="stat-row">
+        <div class="stat card"><span class="label">{{ 'Animals and birds now' | t }}</span><span class="value">{{ plain(totalHeads()) }}</span></div>
+        <div class="stat card"><span class="label">{{ 'Deaths recorded' | t }}</span><span class="value" [class.neg]="totalDeaths() > 0">{{ plain(totalDeaths()) }}</span></div>
+      </div>
+
+      @if (list.length === 0) {
+        <div class="card empty">
+          <strong>{{ 'No animals to count yet' | t }}</strong>
+          <span>{{ 'Start a cattle, goat, poultry or fish cycle with a head count under Activities.' | t }}</span>
+        </div>
+      } @else {
+        <section class="card panel">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Cycle' | t }}</th><th class="num">{{ 'Started with' | t }}</th><th class="num hide-sm">{{ 'Born' | t }}</th><th class="num hide-sm">{{ 'Bought' | t }}</th>
+                  <th class="num">{{ 'Died' | t }}</th><th class="num hide-sm">{{ 'Sold' | t }}</th><th class="num">{{ 'Now' | t }}</th><th class="num hide-sm">{{ 'Deaths %' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of list; track s.cycleId) {
+                  <tr>
+                    <td>
+                      <strong>{{ s.name }}</strong>
+                      <div class="muted small">{{ s.unitName }}</div>
+                      <div class="actions">
+                        <button type="button" class="btn small" (click)="open(s.cycleId, 'Death')">{{ 'Record a death' | t }}</button>
+                        <button type="button" class="btn small" (click)="open(s.cycleId, 'Birth')">{{ 'Record a birth' | t }}</button>
+                      </div>
+                    </td>
+                    <td class="num">{{ plain(s.started) }}</td>
+                    <td class="num hide-sm">{{ plain(s.births) }}</td>
+                    <td class="num hide-sm">{{ plain(s.purchases) }}</td>
+                    <td class="num" [class.neg]="s.deaths > 0">{{ plain(s.deaths) }}</td>
+                    <td class="num hide-sm">{{ plain(s.sold + s.otherOut) }}</td>
+                    <td class="num"><strong>{{ plain(s.current) }}</strong></td>
+                    <td class="num hide-sm" [class.neg]="s.mortalityPercent >= 3">{{ plain(s.mortalityPercent) }}%</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      @if (events().length > 0) {
+        <section class="card panel">
+          <h2>{{ 'Last 30 days' | t }}</h2>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Date' | t }}</th><th>{{ 'Cycle' | t }}</th><th>{{ 'What happened' | t }}</th><th class="num">{{ 'How many' | t }}</th>
+                  @if (auth.canSeeFinance()) { <th class="num hide-sm">{{ 'Amount' | t }}</th> }
+                  <th class="hide-sm">{{ 'By' | t }}</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of events(); track e.id) {
+                  <tr>
+                    <td>{{ niceDate(e.date) }}</td>
+                    <td>{{ e.cycleName }}</td>
+                    <td>
+                      {{ kindLabel(e.kind) | t }}
+                      @if (e.buyer) { <span class="muted"> · {{ e.buyer }}</span> }
+                      @if (e.note) { <div class="muted small">{{ e.note }}</div> }
+                    </td>
+                    <td class="num" [class.pos]="isGain(e.kind)" [class.neg]="!isGain(e.kind)">{{ isGain(e.kind) ? '+' : '-' }}{{ plain(e.count) }}</td>
+                    @if (auth.canSeeFinance()) { <td class="num hide-sm">{{ e.amount === null ? '-' : taka(e.amount) }}</td> }
+                    <td class="hide-sm">{{ e.recordedBy }}</td>
+                    <td>@if (e.canDelete) { <button type="button" class="btn small" (click)="remove(e)">{{ 'Delete' | t }}</button> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<dialog #dialog class="modal" aria-labelledby="lv-h">
+  <form class="modal-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 id="lv-h">{{ 'Record an entry' | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="lv-cycle">{{ 'Cycle' | t }}</label>
+        <select id="lv-cycle" class="input" formControlName="cycleId" [class.invalid]="form.controls.cycleId.touched && form.controls.cycleId.invalid">
+          <option value="">{{ 'Choose...' | t }}</option>
+          @for (s of summary() ?? []; track s.cycleId) { <option [value]="s.cycleId">{{ s.name }} ({{ plain(s.current) }})</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="lv-kind">{{ 'What happened' | t }}</label>
+        <select id="lv-kind" class="input" formControlName="kind">
+          @for (k of kinds; track k) { <option [value]="k">{{ kindLabel(k) | t }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="lv-count">{{ 'How many' | t }}</label>
+        <input id="lv-count" type="number" inputmode="numeric" min="1" step="1" class="input" formControlName="count"
+               [class.invalid]="form.controls.count.touched && form.controls.count.invalid" />
+      </div>
+      <div class="field"><label for="lv-date">{{ 'Date' | t }}</label><input id="lv-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      @if (selling()) {
+        <div class="field"><label for="lv-buyer">{{ 'Buyer name (optional)' | t }}</label><input id="lv-buyer" class="input" formControlName="buyer" autocomplete="off" /></div>
+        <div class="field"><label for="lv-rate">{{ 'Price per head' | t }}</label><input id="lv-rate" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="rate" /></div>
+        <div class="field"><label for="lv-received">{{ 'Money received now' | t }}</label><input id="lv-received" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="received" /></div>
+      }
+      <div class="field"><label for="lv-note">{{ 'Note (optional)' | t }}</label><input id="lv-note" class="input" formControlName="note" /></div>
+    </div>
+    @if (selling() && total() > 0) {
+      <p class="muted small">{{ 'Sale amount' | t }}: <strong>{{ taka(total()) }}</strong>. {{ 'It is added to the cycle sales and to what the buyer owes.' | t }}</p>
+    }
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="close()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>

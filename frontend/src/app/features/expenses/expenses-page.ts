@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { describeError } from '../../core/api-error';
+import { saveFile } from '../../core/download';
 import { FarmApi } from '../../core/farm-api.service';
 import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
@@ -12,6 +13,7 @@ import {
   AllocationMethod, BillFile, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   ExpenseNature, ExpenseScope, METHODS, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
 } from '../../core/models';
+import { ReceiptReader } from '../../core/ocr.service';
 import { TPipe } from '../../core/t.pipe';
 
 const LOW_CONFIDENCE = 0.6;
@@ -23,6 +25,8 @@ interface PendingBill {
   file: File;
   previewUrl: string | null;
 }
+
+const OCR_FIELDS = ['amount', 'date', 'vendor'] as const;
 
 @Component({
   selector: 'app-expenses-page',
@@ -69,6 +73,11 @@ export class ExpensesPage {
   protected readonly draft = signal<ExpenseDraft | null>(null);
   protected readonly draftError = signal<string | null>(null);
   protected readonly lowConfidence = signal<ReadonlySet<string>>(new Set());
+
+  private readonly reader = inject(ReceiptReader);
+  protected readonly reading = signal<PendingBill | null>(null);
+  protected readonly ocrFields = signal<ReadonlySet<string>>(new Set());
+  protected readonly ocrMessage = signal<string | null>(null);
 
   protected readonly filter = this.fb.group({ category: [''], from: [''], to: [''] });
 
@@ -297,6 +306,8 @@ export class ExpensesPage {
       this.form.patchValue({ amount: null, vendor: '', note: '' });
       this.form.controls.amount.markAsUntouched();
       this.aiText.set('');
+      this.ocrFields.set(new Set());
+      this.ocrMessage.set(null);
       this.clearPending();
       this.dismissDraft();
       this.page.set(1);
@@ -327,6 +338,49 @@ export class ExpensesPage {
       accepted.push({ file, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : null });
     }
     this.pending.set([...current, ...accepted]);
+  }
+
+  protected exportCsv(): void {
+    const farmId = this.farm.selected()?.id;
+    if (!farmId) return;
+    const f = this.filter.getRawValue();
+    this.api.downloadCsv('expenses', { farmId, from: f.from || undefined, to: f.to || undefined }).subscribe({
+      next: ({ blob, filename }) => saveFile(blob, filename),
+      error: (e) => this.error.set(describeError(e)),
+    });
+  }
+
+  protected isOcr(field: (typeof OCR_FIELDS)[number]): boolean {
+    return this.ocrFields().has(field);
+  }
+
+  protected canRead(item: PendingBill): boolean {
+    return item.previewUrl !== null && this.reading() === null;
+  }
+
+  protected async readBill(item: PendingBill): Promise<void> {
+    this.reading.set(item);
+    this.ocrMessage.set(null);
+    try {
+      const found = await this.reader.read(item.file);
+      const filled = new Set<string>();
+      const form = this.form.controls;
+      if (found.amount !== null) { form.amount.setValue(found.amount); filled.add('amount'); }
+      if (found.date !== null) { form.expenseDate.setValue(found.date); filled.add('date'); }
+      if (found.vendor !== null && !form.vendor.value.trim()) { form.vendor.setValue(found.vendor); filled.add('vendor'); }
+      this.ocrFields.set(filled);
+      this.ocrMessage.set(
+        filled.size === 0
+          ? this.i18n.t('Could not read this bill. Please type the amount and date.')
+          : this.i18n.t('Filled in from the photo: {fields}. Please check them before saving.', {
+              fields: [...filled].map((f) => this.i18n.t({ amount: 'Amount', date: 'Date', vendor: 'Paid to' }[f] ?? f)).join(', '),
+            }),
+      );
+    } catch {
+      this.ocrMessage.set(this.i18n.t('Could not read this bill. Please type the amount and date.'));
+    } finally {
+      this.reading.set(null);
+    }
   }
 
   protected dropPending(item: PendingBill): void {
