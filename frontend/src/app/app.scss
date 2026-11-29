@@ -49,7 +49,7 @@
   svg { transition: transform .15s; color: var(--muted); &.flip { transform: rotate(180deg); } }
 }
 .lang { margin-top: auto; padding-top: 12px; .heading { margin-top: 0; } }
-.topbar-lang { margin-left: auto; width: 170px; }
+.topbar-lang { width: 104px; flex: none; &.push { margin-left: auto; } }
 .sub { display: grid; gap: 2px; margin: 2px 0 4px 10px; padding-left: 8px; border-left: 2px solid var(--border); }
 .group { margin: 8px 8px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .child { font-weight: 500; padding: 6px 10px; }
@@ -74,6 +74,7 @@ main { padding: clamp(14px, 3vw, 32px); max-width: 1120px; width: 100%; margin: 
     &.open { opacity: 1; pointer-events: auto; }
   }
   .who { display: none; }
+  .brand span { display: none; }
   .farm-select select { min-width: 110px; }
 }
 

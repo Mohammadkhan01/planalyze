@@ -4,9 +4,9 @@ import { BN } from './translations';
 
 const LANG_KEY = 'farmops.lang';
 
-export const LANGUAGES: readonly { code: Lang; label: string }[] = [
-  { code: 'en', label: 'English' },
-  { code: 'bn', label: 'বাংলা' },
+export const LANGUAGES: readonly { code: Lang; label: string; short: string }[] = [
+  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'bn', label: 'বাংলা', short: 'বাং' },
 ];
 
 /**

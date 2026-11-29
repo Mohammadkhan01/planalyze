@@ -68,7 +68,7 @@
           <h2 id="chart-h">{{ 'Last 14 days' | t }}</h2>
           <div class="legend"><span><i style="background: var(--warn)"></i>{{ 'Running cost' | t }}</span><span><i style="background: var(--success)"></i>{{ 'Sales' | t }}</span></div>
         </div>
-        <div class="chart" role="img" [attr.aria-label]="'Daily running cost and sales for the 14 days up to ' + longDate(o.date)">
+        <div class="chart" role="img" [attr.aria-label]="'Daily running cost and sales for the 14 days up to {date}' | t:{ date: longDate(o.date) }">
           <div class="cols">
             @for (p of o.last14Days; track p.date; let last = $last) {
               <div class="col" [class.now]="last" [title]="shortDay(p.date) + ': cost ' + taka(p.cost) + ', sales ' + taka(p.revenue)">

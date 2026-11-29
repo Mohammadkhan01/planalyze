@@ -11,3 +11,6 @@ form.range { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
   .tile-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .big { font-size: 22px; font-weight: 720; font-variant-numeric: tabular-nums; margin-top: 4px; }
   .split { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--muted); font-variant-numeric: tabular-nums; } }
+
+.verdict { margin: 0 0 8px; font-weight: 600; &.good { color: var(--success); } &.bad { color: var(--danger); } }
+.note { margin: 8px 0 0; a { margin-left: 6px; } }

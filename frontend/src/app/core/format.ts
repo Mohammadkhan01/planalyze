@@ -24,6 +24,12 @@ export function taka(value: number | null | undefined): string {
   return `${value < 0 ? '-' : ''}৳${fixed.format(abs)}`;
 }
 
+/** Short money label for chart axes, e.g. ৳1.2L or ৳45K. */
+export function compact(value: number): string {
+  const out = new Intl.NumberFormat(locales[lang], { notation: 'compact', maximumFractionDigits: 1 }).format(Math.abs(value));
+  return `${value < 0 ? '-' : ''}৳${out}`;
+}
+
 export function plain(value: number | null | undefined): string {
   return value === null || value === undefined ? '-' : numberFormats[lang].format(value);
 }

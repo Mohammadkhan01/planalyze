@@ -68,6 +68,10 @@ SQL Server has no row-level security feature used here; isolation is enforced in
 - The model gets only the sentence plus the caller's own farms, units, active cycles and category keys.
 - `ExpenseDraftValidator` treats the output as untrusted: ids must belong to the caller's context, scope fields must be consistent, the category must be known, amounts are rounded and range-checked, dates are bounded, text is truncated, confidence is clamped, and a large amount adds a warning. The UI highlights low-confidence fields so the user reviews them.
 
+## Dashboard charts and the profit projection
+
+The charts are plain SVG and CSS components (no chart library). The projection is computed in the browser from the daily-operations response by `core/projection.ts`, a pure function with its own tests. It anchors on today's running profit (profit to date of the cycles running on the report date), walks the last 14 days backwards through the daily net, then moves forward day by day: each forecast cycle adds its remaining daily running cost until its expected end and its remaining expected sales on that day. The first future day at or above zero is the "time to profit". Cycles without a forecast are left out and counted in the note under the chart.
+
 ## Language (English and Bangla)
 
 The frontend uses a small translation layer instead of a framework: the English text is the key, `translations.ts` holds the Bangla, and the `t` pipe (or `I18n.t` in code) looks it up. Anything without a Bangla entry shows in English, so a new screen works before it is translated. `{name}` placeholders are filled from parameters, and numbers go through the same formatters as money and dates (`bn-BD` gives Bangla digits). The choice lives in a signal and in `localStorage`, so the whole UI updates without a reload.

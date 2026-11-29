@@ -13,10 +13,6 @@
     <span>{{ 'FarmOps' | t }}</span>
   </a>
 
-  @if (!auth.isAuthenticated()) {
-    <div class="topbar-lang"><app-language-switch /></div>
-  }
-
   @if (auth.user(); as user) {
     @if (farm.farms().length > 0) {
       <label class="farm-select">
@@ -34,6 +30,7 @@
       <button type="button" class="btn small" (click)="auth.logout()">{{ 'Sign out' | t }}</button>
     </div>
   }
+  <div class="topbar-lang" [class.push]="!auth.isAuthenticated()"><app-language-switch [compact]="true" /></div>
 </header>
 
 <div class="shell" [class.signed-in]="auth.isAuthenticated()">

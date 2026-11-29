@@ -36,7 +36,7 @@
           <strong>{{ 'Nothing to report for {from} to {to}' | t:{ from: niceDate(r.from), to: niceDate(r.to) } }}</strong>
           <span>{{ 'Start a cycle and record expenses or sales, or try a wider period.' | t }}</span>
           <div class="row">
-            <a class="btn" routerLink="/cycles">{{ 'Cycles' | t }}</a>
+            <a class="btn" routerLink="/activity">{{ 'Cycles' | t }}</a>
             <a class="btn primary" routerLink="/expenses">{{ 'Add an expense' | t }}</a>
           </div>
         </div>
@@ -62,6 +62,46 @@
             </div>
           }
         </div>
+
+        <div class="cols">
+          <section class="card panel" aria-labelledby="pl-h">
+            <h2 id="pl-h">{{ 'Profit and loss by cycle' | t }}</h2>
+            @if (profitRows().length === 0) {
+              <p class="muted">{{ 'No cycle was running in this period.' | t }}</p>
+            } @else {
+              <app-profit-bars [rows]="profitRows()" />
+            }
+          </section>
+
+          <section class="card panel" aria-labelledby="cat-h">
+            <h2 id="cat-h">{{ 'Where the money went' | t }}</h2>
+            @if (categorySlices().length === 0) {
+              <p class="muted">{{ 'No expenses found' | t }}</p>
+            } @else {
+              <app-donut-chart [slices]="categorySlices()" />
+            }
+          </section>
+        </div>
+
+        @if (projection(); as p) {
+          <section class="card panel" aria-labelledby="proj-h">
+            <h2 id="proj-h">{{ 'Projection: when do you reach profit?' | t }}</h2>
+            <p class="verdict" [class.good]="p.status === 'inProfit' || p.status === 'breaksEven'" [class.bad]="p.status === 'noBreakEven'">
+              @switch (p.status) {
+                @case ('inProfit') { {{ 'Running cycles are in profit today ({now}). Projected {end} when the forecast cycles finish.' | t:{ now: taka(p.todayValue), end: taka(p.endValue) } }} }
+                @case ('breaksEven') { {{ 'Back in profit in {n} days, around {date}.' | t:{ n: p.daysToProfit, date: niceDate(p.profitDate) } }} }
+                @case ('noBreakEven') { {{ 'On the current forecasts the running cycles do not reach profit. Projected {end}.' | t:{ end: taka(p.endValue) } }} }
+                @default { {{ 'Add an expected end date and expected sales to your running cycles to see when you reach profit.' | t }} }
+              }
+            </p>
+            <app-projection-chart [projection]="p" />
+            <p class="muted small note">
+              {{ 'Combines running cycles only: profit to date, recent daily running cost until each expected end, and expected sales on that day.' | t }}
+              @if (p.unforecastCycles > 0) { {{ '{n} running cycles without a forecast are not projected.' | t:{ n: p.unforecastCycles } }} }
+              <a routerLink="/today">{{ 'Daily operations' | t }}</a>
+            </p>
+          </section>
+        }
 
         @if (activityGroups().length > 0) {
           <section class="stack" aria-labelledby="act-h">
@@ -114,20 +154,6 @@
           }
         </section>
 
-        @if (r.costByCategory.length > 0) {
-          <section class="card panel" aria-labelledby="cat-h">
-            <h2 id="cat-h">{{ 'Where the money went' | t }}</h2>
-            <div class="breakdown" role="list">
-              @for (b of r.costByCategory; track b.category) {
-                <div class="breakdown-row" role="listitem">
-                  <span>{{ label(b.category) | t }}</span>
-                  <div class="bar"><span [style.width.%]="(Math.abs(b.amount) / maxCategory()) * 100"></span></div>
-                  <span class="num">{{ taka(b.amount) }}</span>
-                </div>
-              }
-            </div>
-          </section>
-        }
       }
     }
   </div>

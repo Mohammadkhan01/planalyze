@@ -221,6 +221,27 @@ export const BN: Record<string, string> = {
   '{amount} profit so far': 'এ পর্যন্ত মুনাফা {amount}',
   '{name}: loss risk': '{name}: লোকসানের ঝুঁকি',
 
+  // Dashboard charts
+  'Profit and loss by cycle': 'চক্র অনুযায়ী মুনাফা ও লোকসান',
+  'Spending by category': 'খাত অনুযায়ী খরচ',
+  'Everything else': 'বাকি সব',
+  Projection: 'পূর্বাভাস',
+  'Reaches profit': 'মুনাফায় পৌঁছায়',
+  'Projection: when do you reach profit?': 'পূর্বাভাস: কবে মুনাফায় পৌঁছাবেন?',
+  'Running profit is {now} today and projected to be {end} at the end of the forecast.':
+    'চলমান মুনাফা আজ {now} এবং পূর্বাভাস শেষে আনুমানিক {end} হবে।',
+  'Running cycles are in profit today ({now}). Projected {end} when the forecast cycles finish.':
+    'চলমান চক্রগুলো আজ মুনাফায় আছে ({now})। পূর্বাভাস থাকা চক্র শেষ হলে আনুমানিক {end}।',
+  'Back in profit in {n} days, around {date}.': '{n} দিনের মধ্যে, প্রায় {date} নাগাদ আবার মুনাফায় ফিরবেন।',
+  'On the current forecasts the running cycles do not reach profit. Projected {end}.':
+    'বর্তমান পূর্বাভাসে চলমান চক্রগুলো মুনাফায় পৌঁছায় না। আনুমানিক {end}।',
+  'Add an expected end date and expected sales to your running cycles to see when you reach profit.':
+    'কবে মুনাফায় পৌঁছাবেন দেখতে আপনার চলমান চক্রে প্রত্যাশিত শেষের তারিখ ও প্রত্যাশিত বিক্রি যোগ করুন।',
+  'Combines running cycles only: profit to date, recent daily running cost until each expected end, and expected sales on that day.':
+    'শুধু চলমান চক্র ধরা হয়েছে: এ পর্যন্ত মুনাফা, প্রত্যাশিত শেষ পর্যন্ত সাম্প্রতিক দৈনিক চলতি খরচ এবং শেষের দিনে প্রত্যাশিত বিক্রি।',
+  '{n} running cycles without a forecast are not projected.': 'পূর্বাভাস ছাড়া {n}টি চলমান চক্র হিসাবে ধরা হয়নি।',
+  'Daily running cost and sales for the 14 days up to {date}': '{date} পর্যন্ত ১৪ দিনের দৈনিক চলতি খরচ ও বিক্রি',
+
   // Activities
   'Everything you run on {farm}, grouped by what it is. Open one to manage its cycles.':
     '{farm}-এ আপনি যা যা চালান, ধরন অনুযায়ী সাজানো। চক্র সামলাতে একটি খুলুন।',
