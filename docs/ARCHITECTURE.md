@@ -97,7 +97,7 @@ Exports are CSV with a byte-order mark so Excel opens Bangla correctly. Cells th
 
 ## Bill reading (OCR)
 
-`tesseract.js` runs in the browser, loaded only when the button is used; the language data (English about 11 MB) is served from `/ocr/` with a long cache and is not part of the first load. `parseReceipt` picks the total (keywords such as "Grand total" or "মোট", otherwise the largest sensible number, skipping subtotal, VAT and phone numbers), a date (several formats, Bangla digits, never in the future) and the vendor line. The result only pre-fills the form, and fields it filled are highlighted until the user edits them. Accuracy on crumpled or handwritten Bangla receipts has not been measured.
+`tesseract.js` runs in the browser, loaded only when the button is used; the language data (English about 11 MB) is served from `/ocr/` with a long cache and is not part of the first load. `parseReceipt` picks the total (keywords such as "Grand total" or "মোট", otherwise the largest sensible number, skipping subtotal, VAT and phone numbers), a date (several formats, Bangla digits, never in the future) and the vendor line. The result only pre-fills the form, and fields it filled are highlighted until the user edits them. It reads clean, printed test receipts in English and Bangla correctly in a real browser; accuracy on crumpled, tilted, low-light or handwritten receipts has not been measured.
 
 ## Row-level security (optional, SQL Server)
 
@@ -170,8 +170,8 @@ SQL Server is the target (`InitialCreate` migration, applied at startup). Develo
 Still open, and worth knowing before relying on it:
 
 - SQL Server, the Docker compose file and row-level security have not been run by the author; CI is written to do it, and has not been seen to run.
-- OCR accuracy on real Bangla receipts is unmeasured.
-- Offline behaviour is covered by unit tests and a manual pass, not by an automated browser test.
+- OCR accuracy on real-world receipts (crumpled, tilted, handwritten) is unmeasured.
+- Offline behaviour is covered by unit tests and was exercised in a real browser with a production build (cold start offline, queued tick sent on reconnect), but it is not an automated test in the repository.
 - Buyers are still identified by typed name (with duplicate detection), not by an id.
 - Backups, monitoring and alerting are the host's job; the app offers health checks and request logs only.
 - Rate limiting is per instance, and `uniqueidentifier` with UUIDv7 does not give sequential clustering on SQL Server.
