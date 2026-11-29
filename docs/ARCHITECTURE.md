@@ -56,6 +56,10 @@ projected profit  = projected revenue - projected cost
 - **Partial payments**: a `Sale` stores what was paid at the time. Money paid on a later day is a `BuyerPayment`. A buyer's balance is the sum of (sale amount - paid at sale) minus the sum of later payments, matched on the buyer name ignoring case. Later payments are cash movements only and never change profit, because the revenue was already counted when the sale was recorded.
 - **Visibility**: any role can tick routine jobs, record collections and record a payment. Balances, statements and routine history are finance-only (Owner, Manager).
 
+## Bill attachments
+
+An `ExpenseAttachment` belongs to an expense and holds the file bytes in the database (`varbinary(max)`), so one backup covers the books and their paperwork, and tenant filters apply to files like any other row. Uploads are limited to 5 MB and 5 per expense. The type is decided from the file's first bytes (JPEG, PNG, WebP, PDF), never from the name or the declared content type, and downloads are sent with `nosniff` and a locked-down content security policy. Files are served only to signed-in Owners and Managers, so the app fetches them with the bearer token instead of using plain links. The trade-off is database size: if bills grow large, move the bytes to blob storage and keep this table as the index.
+
 ## Multi-tenancy and access control
 
 - Every business is a `Tenant`. Farm, unit, cycle, expense and sale rows carry a `TenantId` taken from the JWT, never from the request body.

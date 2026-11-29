@@ -96,6 +96,17 @@ export interface Expense {
   vendor: string | null;
   note: string | null;
   adjustsId: string | null;
+  attachmentCount: number;
+}
+
+export interface BillFile {
+  id: string;
+  expenseId: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAtUtc: string;
 }
 
 export interface CreateExpense {

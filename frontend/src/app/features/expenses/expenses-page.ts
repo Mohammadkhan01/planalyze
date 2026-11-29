@@ -1,18 +1,28 @@
-import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { describeError } from '../../core/api-error';
 import { FarmApi } from '../../core/farm-api.service';
 import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { categoryLabel, newId, niceDate, taka, today } from '../../core/format';
 import {
-  AllocationMethod, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
+  AllocationMethod, BillFile, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   ExpenseNature, ExpenseScope, METHODS, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
 } from '../../core/models';
 import { TPipe } from '../../core/t.pipe';
 
 const LOW_CONFIDENCE = 0.6;
+const MAX_BILL_BYTES = 5 * 1024 * 1024;
+const MAX_BILLS = 5;
+const BILL_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+interface PendingBill {
+  file: File;
+  previewUrl: string | null;
+}
 
 @Component({
   selector: 'app-expenses-page',
@@ -80,6 +90,15 @@ export class ExpensesPage {
   });
 
   private expenseId = newId();
+
+  protected readonly pending = signal<PendingBill[]>([]);
+  protected readonly fileError = signal<string | null>(null);
+  protected readonly billsTarget = signal<Expense | null>(null);
+  protected readonly bills = signal<BillFile[] | 'loading' | null>(null);
+  protected readonly billPreviews = signal<Record<string, string>>({});
+  protected readonly billError = signal<string | null>(null);
+  protected readonly billBusy = signal(false);
+  private readonly billsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('billsDialog');
   private readonly formTick = signal(0);
   protected readonly scope = computed(() => (this.formTick(), this.form.controls.scope.value));
   protected readonly spread = computed(() => (this.formTick(), this.form.controls.spread.value));
@@ -100,6 +119,10 @@ export class ExpensesPage {
   private adjustId = newId();
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.pending().forEach((p) => p.previewUrl && URL.revokeObjectURL(p.previewUrl));
+      this.revokePreviews();
+    });
     this.form.valueChanges.subscribe(() => this.formTick.update((n) => n + 1));
     this.api.categories().subscribe({ next: (c) => this.categories.set(c), error: (e) => this.error.set(describeError(e)) });
 
@@ -256,22 +279,168 @@ export class ExpensesPage {
         note: v.note.trim() || null,
       })
       .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.notice.set('Expense saved.');
-          this.expenseId = newId();
-          this.form.patchValue({ amount: null, vendor: '', note: '' });
-          this.form.controls.amount.markAsUntouched();
-          this.aiText.set('');
-          this.dismissDraft();
-          this.page.set(1);
-          this.loadList();
-        },
+        next: (saved) => this.afterSaved(saved),
         error: (e) => {
           this.error.set(describeError(e));
           this.saving.set(false);
         },
       });
+  }
+
+  private afterSaved(saved: Expense): void {
+    const files = this.pending();
+    const finish = (message: string, failed: number) => {
+      this.saving.set(false);
+      this.notice.set(message);
+      if (failed > 0) this.error.set(this.i18n.t('{n} bill file(s) could not be attached. Open the expense and use Bills to try again.', { n: failed }));
+      this.expenseId = newId();
+      this.form.patchValue({ amount: null, vendor: '', note: '' });
+      this.form.controls.amount.markAsUntouched();
+      this.aiText.set('');
+      this.clearPending();
+      this.dismissDraft();
+      this.page.set(1);
+      this.loadList();
+    };
+
+    if (files.length === 0) return finish('Expense saved.', 0);
+
+    forkJoin(files.map((p) => this.api.uploadBill(saved.id, p.file).pipe(map(() => true), catchError(() => of(false))))).subscribe((results) => {
+      const failed = results.filter((ok) => !ok).length;
+      finish(failed === 0 ? 'Expense saved with its bill.' : 'Expense saved.', failed);
+    });
+  }
+
+  protected pickFiles(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const chosen = Array.from(input.files ?? []);
+    input.value = '';
+    this.fileError.set(null);
+    const current = this.pending();
+    const accepted: PendingBill[] = [];
+    for (const file of chosen) {
+      const problem = this.checkBill(file, current.length + accepted.length);
+      if (problem) {
+        this.fileError.set(problem);
+        continue;
+      }
+      accepted.push({ file, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : null });
+    }
+    this.pending.set([...current, ...accepted]);
+  }
+
+  protected dropPending(item: PendingBill): void {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    this.pending.update((list) => list.filter((p) => p !== item));
+    this.fileError.set(null);
+  }
+
+  private clearPending(): void {
+    this.pending().forEach((p) => p.previewUrl && URL.revokeObjectURL(p.previewUrl));
+    this.pending.set([]);
+    this.fileError.set(null);
+  }
+
+  private checkBill(file: File, alreadyHave: number): string | null {
+    if (alreadyHave >= MAX_BILLS) return this.i18n.t('You can attach up to {n} files.', { n: MAX_BILLS });
+    if (!BILL_TYPES.includes(file.type)) return this.i18n.t('Attach a photo (JPEG, PNG, WebP) or a PDF of the bill.');
+    if (file.size > MAX_BILL_BYTES) return this.i18n.t('"{name}" is larger than 5 MB.', { name: file.name });
+    return null;
+  }
+
+  protected size(bytes: number): string {
+    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  protected openBills(expense: Expense): void {
+    this.billsTarget.set(expense);
+    this.billError.set(null);
+    this.bills.set('loading');
+    this.billsDialog().nativeElement.showModal();
+    this.loadBills(expense.id);
+  }
+
+  protected closeBills(): void {
+    this.revokePreviews();
+    this.billsTarget.set(null);
+    this.bills.set(null);
+  }
+
+  protected loadedBills(): BillFile[] {
+    const b = this.bills();
+    return Array.isArray(b) ? b : [];
+  }
+
+  private loadBills(expenseId: string): void {
+    this.api.billFiles(expenseId).subscribe({
+      next: (list) => {
+        this.bills.set(list);
+        this.syncCount(expenseId, list.length);
+        list.filter((f) => f.contentType.startsWith('image/') && !this.billPreviews()[f.id]).forEach((f) =>
+          this.api.billBlob(f.id).subscribe({
+            next: (blob) => this.billPreviews.update((m) => ({ ...m, [f.id]: URL.createObjectURL(blob) })),
+          }),
+        );
+      },
+      error: (e) => {
+        this.billsDialog().nativeElement.close();
+        this.error.set(describeError(e));
+      },
+    });
+  }
+
+  protected viewBill(file: BillFile): void {
+    this.api.billBlob(file.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      },
+      error: (e) => this.billError.set(describeError(e)),
+    });
+  }
+
+  protected addBills(event: Event): void {
+    const target = this.billsTarget();
+    const input = event.target as HTMLInputElement;
+    const chosen = Array.from(input.files ?? []);
+    input.value = '';
+    if (!target || chosen.length === 0) return;
+    this.billError.set(null);
+
+    let have = this.loadedBills().length;
+    const valid: File[] = [];
+    for (const file of chosen) {
+      const problem = this.checkBill(file, have + valid.length);
+      if (problem) this.billError.set(problem);
+      else valid.push(file);
+    }
+    if (valid.length === 0) return;
+
+    this.billBusy.set(true);
+    forkJoin(valid.map((f) => this.api.uploadBill(target.id, f).pipe(map(() => null), catchError((e) => of(describeError(e)))))).subscribe((errors) => {
+      this.billBusy.set(false);
+      const firstError = errors.find((e) => e !== null);
+      if (firstError) this.billError.set(firstError);
+      this.loadBills(target.id);
+    });
+  }
+
+  protected removeBill(file: BillFile): void {
+    if (!confirm(this.i18n.t('Remove "{name}"?', { name: file.fileName }))) return;
+    this.api.deleteBill(file.id).subscribe({
+      next: () => this.loadBills(file.expenseId),
+      error: (e) => this.billError.set(describeError(e)),
+    });
+  }
+
+  private syncCount(expenseId: string, count: number): void {
+    this.expenses.update((list) => list.map((e) => (e.id === expenseId ? { ...e, attachmentCount: count } : e)));
+  }
+
+  private revokePreviews(): void {
+    Object.values(this.billPreviews()).forEach((u) => URL.revokeObjectURL(u));
+    this.billPreviews.set({});
   }
 
   protected showSplit(expense: Expense): void {

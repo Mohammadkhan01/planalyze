@@ -170,6 +170,27 @@
           </div>
         </div>
 
+        <div class="field bill-field">
+          <label for="e-bill">{{ 'Bill photo or PDF (optional)' | t }}</label>
+          <input id="e-bill" type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="pickFiles($event)" />
+          <div class="bill-actions">
+            <label for="e-bill" class="btn">{{ (pending().length ? 'Add another file' : 'Attach a bill') | t }}</label>
+            <span class="muted small">{{ 'JPEG, PNG, WebP or PDF, up to 5 MB each. It is saved with the expense.' | t }}</span>
+          </div>
+          @if (fileError(); as message) { <span class="field-error" role="alert">{{ message }}</span> }
+          @if (pending().length > 0) {
+            <ul class="pending" role="list">
+              @for (p of pending(); track p) {
+                <li>
+                  @if (p.previewUrl) { <img [src]="p.previewUrl" alt="" /> } @else { <span class="pdf" aria-hidden="true">PDF</span> }
+                  <span class="name">{{ p.file.name }} <span class="muted small">({{ size(p.file.size) }})</span></span>
+                  <button type="button" class="btn small ghost" (click)="dropPending(p)">{{ 'Remove' | t }}</button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
         <div class="row">
           <button type="submit" class="btn primary" [disabled]="saving()">
             @if (saving()) { <span class="spinner" aria-hidden="true"></span> }
@@ -224,6 +245,11 @@
                   <td>{{ e.vendor ?? '-' }}</td>
                   <td class="num" [class.neg]="e.amount < 0">{{ taka(e.amount) }}</td>
                   <td class="right">
+                    @if (!e.adjustsId) {
+                      <button type="button" class="btn small ghost" (click)="openBills(e)">
+                        {{ 'Bills' | t }}@if (e.attachmentCount > 0) { <span class="count-pill">{{ e.attachmentCount }}</span> }
+                      </button>
+                    }
                     <button type="button" class="btn small ghost" (click)="showSplit(e)">{{ 'How was this split?' | t }}</button>
                     @if (!e.adjustsId) { <button type="button" class="btn small ghost" (click)="openAdjust(e)">{{ 'Adjust' | t }}</button> }
                   </td>
@@ -293,4 +319,38 @@
       <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Record adjustment' | t }}</button>
     </div>
   </form>
+</dialog>
+
+<dialog #billsDialog class="modal wide" aria-labelledby="bills-h" (close)="closeBills()">
+  <div class="modal-body">
+    <h2 id="bills-h">{{ 'Bills' | t }}@if (billsTarget(); as t) { : {{ categoryName(t.category) }}, {{ taka(t.amount) }} }</h2>
+    @if (billError(); as message) { <div class="alert error" role="alert">{{ message }}</div> }
+    @if (bills() === 'loading') {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    } @else if (loadedBills().length === 0) {
+      <p class="muted">{{ 'No bill attached to this expense yet.' | t }}</p>
+    }
+    <ul class="bill-list" role="list">
+      @for (b of loadedBills(); track b.id) {
+        <li>
+          <button type="button" class="thumb" (click)="viewBill(b)" [attr.aria-label]="'Open {name}' | t:{ name: b.fileName }">
+            @if (billPreviews()[b.id]; as url) { <img [src]="url" [alt]="b.fileName" /> } @else { <span class="pdf">{{ b.contentType === 'application/pdf' ? 'PDF' : '...' }}</span> }
+          </button>
+          <div class="meta">
+            <strong>{{ b.fileName }}</strong>
+            <span class="muted small">{{ size(b.sizeBytes) }} · {{ b.uploadedBy }}</span>
+          </div>
+          <button type="button" class="btn small ghost" (click)="removeBill(b)">{{ 'Remove' | t }}</button>
+        </li>
+      }
+    </ul>
+    <div class="modal-actions">
+      <input id="more-bills" type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="addBills($event)" />
+      <label for="more-bills" class="btn" [class.disabled]="billBusy()">
+        @if (billBusy()) { <span class="spinner" aria-hidden="true"></span> }
+        {{ 'Add a bill' | t }}
+      </label>
+      <button type="button" class="btn primary" (click)="billsDialog.close()">{{ 'Close' | t }}</button>
+    </div>
+  </div>
 </dialog>

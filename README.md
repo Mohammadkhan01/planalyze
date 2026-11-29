@@ -12,7 +12,7 @@ ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone compo
 - **Collect**: a simple form for eggs (count), milk (liters), vegetables (with a name picked from earlier entries) or anything else. If the produce goes to a buyer (bepary), enter the buyer, rate and money received now. That creates the sale under the right cycle, so profit stays right. Workers can fill it in but never see money totals.
 - **Buyers**: who still owes money, what they paid at sale and later, and a statement per buyer. When a buyer pays part of the bill on a later day, record it from Collect or Buyers.
 - **Daily operations**: today's running cost against the 14-day average, a 14-day cost and sales chart, month-to-date profit, and a status for every running cycle (on track, thin margin, loss risk, or no forecast).
-- **Record expenses once**: pick who benefits (whole farm, one enterprise, one unit, or one cycle) and optionally a period, such as a monthly electricity bill.
+- **Record expenses once**: pick who benefits (whole farm, one enterprise, one unit, or one cycle) and optionally a period, such as a monthly electricity bill. You can attach a photo or PDF of the bill (up to 5 files of 5 MB each, optional); the files are stored in the database with the expense, and the Bills button on any expense opens, adds or removes them.
 - **See profit**: a dashboard with charts (profit and loss by cycle, spending by category, and a projection of when the running cycles reach profit), with profit and cost for each activity separately, a cycle P&L (revenue, direct cost, shared cost, margin, cost per head, cost by category) and a farm P&L with idle overhead. "How was this split?" explains any expense line by line.
 - **English or Bangla**: a language switch in the header of every page (and at the bottom of the left menu) changes every label, button and message, plus digits and dates, and remembers the choice in the browser.
 - **AI expense draft**: type or dictate a sentence in Bangla or English (`আজ পুকুর ২ এর বেড়া মেরামতে ৪৫০০ টাকা দিলাম`) and the form is pre-filled. Nothing is saved until you press Save.
@@ -111,6 +111,8 @@ All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` 
 | GET / POST | `/expenses` | Owner, Manager | Paged register / record an expense (client `id` makes retries safe) |
 | POST | `/expenses/{id}/adjust` | Owner, Manager | Append a signed correction |
 | GET | `/expenses/{id}/allocation` | Owner, Manager | How the expense was split |
+| GET / POST | `/expenses/{id}/attachments` | Owner, Manager | List / attach a bill (multipart `file`; JPEG, PNG, WebP or PDF, 5 MB, 5 per expense) |
+| GET / DELETE | `/expense-attachments/{id}` | Owner, Manager | Download / remove one bill file |
 | GET | `/expense-categories` | any | Categories in English and Bangla |
 | GET / POST | `/sales` | Owner, Manager | Sales |
 | GET / POST / PUT / DELETE | `/routine/tasks` | read: any, write: Owner, Manager | Daily routine jobs; `POST /routine/tasks/starter` adds a ready-made routine |

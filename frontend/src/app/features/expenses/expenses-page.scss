@@ -14,3 +14,19 @@
 .adjusts { color: var(--muted); font-style: italic; }
 .split-lines td, .split-lines th { padding: 8px 10px; }
 .form-grid { align-items: start; }
+
+.bill-field { gap: 8px; }
+.bill-actions { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+label.btn { cursor: pointer; display: inline-flex; align-items: center; }
+label.btn.disabled { opacity: .6; pointer-events: none; }
+input[type='file']:focus-visible + .bill-actions label.btn { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pending, .bill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pending li, .bill-list li { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pending img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; }
+.pdf { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--danger-soft); color: var(--danger); font-weight: 700; font-size: 12px; }
+.name, .meta { flex: 1; min-width: 0; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.thumb { border: 0; padding: 0; background: transparent; cursor: pointer; flex: none; border-radius: 8px;
+  img, .pdf { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; display: grid; }
+  &:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } }
+.count-pill { margin-left: 6px; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; line-height: 20px; display: inline-block; text-align: center; }
+.modal.wide { max-width: min(640px, 94vw); }

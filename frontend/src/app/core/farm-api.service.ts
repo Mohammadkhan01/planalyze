@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Cycle, CyclePnl, CreateExpense, DailyOperations, CreateSale, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
-  BuyerBalance, BuyerStatement, CollectionList, CollectionEntry, CollectionSuggestions, CreateCollection,
+  BillFile, BuyerBalance, BuyerStatement, CollectionList, CollectionEntry, CollectionSuggestions, CreateCollection,
   Farm, FarmPnl, PagedResult, ProductionUnit, RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, Sale, TeamMember, UnitType, UserRole,
 } from './models';
 
@@ -71,6 +71,20 @@ export class FarmApi {
   }
   expenses(filter: ExpenseFilter): Observable<PagedResult<Expense>> {
     return this.http.get<PagedResult<Expense>>(`${API}/expenses`, { params: params({ ...filter }) });
+  }
+  billFiles(expenseId: string): Observable<BillFile[]> {
+    return this.http.get<BillFile[]>(`${API}/expenses/${expenseId}/attachments`);
+  }
+  uploadBill(expenseId: string, file: File): Observable<BillFile> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<BillFile>(`${API}/expenses/${expenseId}/attachments`, body);
+  }
+  billBlob(id: string): Observable<Blob> {
+    return this.http.get(`${API}/expense-attachments/${id}`, { responseType: 'blob' });
+  }
+  deleteBill(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/expense-attachments/${id}`);
   }
   createExpense(body: CreateExpense): Observable<Expense> {
     return this.http.post<Expense>(`${API}/expenses`, body);
