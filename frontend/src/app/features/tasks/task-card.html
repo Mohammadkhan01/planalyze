@@ -1,0 +1,85 @@
+<article class="card task" [class.done]="task().status === 'Done'">
+  <div class="row">
+    <button type="button" class="check" role="checkbox"
+            [attr.aria-checked]="task().status === 'Done'"
+            [attr.aria-label]="task().status === 'Done' ? 'Mark as to do' : 'Mark as done'"
+            [disabled]="busy()"
+            (click)="setStatus(task().status === 'Done' ? 'Todo' : 'Done')">
+      @if (task().status === 'Done') { <span aria-hidden="true">&#10003;</span> }
+    </button>
+
+    <div class="main">
+      <button type="button" class="title" [attr.aria-expanded]="expanded()" (click)="toggleExpanded()">
+        {{ task().title }}
+      </button>
+      <div class="meta">
+        <span class="badge" [class]="task().priority">{{ task().priority }}</span>
+        @if (task().dueDateUtc; as due) {
+          <span class="badge" [class.overdue]="overdue()">
+            {{ overdue() ? 'Overdue' : 'Due' }} {{ due | date: 'MMM d' }}
+          </span>
+        }
+        @if (progress().total > 0) {
+          <span class="badge" aria-label="Subtasks completed">{{ progress().done }}/{{ progress().total }} steps</span>
+        }
+      </div>
+    </div>
+
+    <select class="input status" [ngModel]="task().status" (ngModelChange)="setStatus($event)"
+            [disabled]="busy()" aria-label="Status">
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ labels[s] }}</option>
+      }
+    </select>
+  </div>
+
+  @if (expanded()) {
+    <div class="details">
+      @if (task().description) {
+        <p class="description">{{ task().description }}</p>
+      }
+
+      @if (task().aiSummary; as summary) {
+        <p class="ai-summary"><strong>AI summary:</strong> {{ summary }}</p>
+      }
+
+      @if (error(); as message) {
+        <div class="alert error" role="alert">{{ message }}</div>
+      }
+      @if (notice(); as message) {
+        <div class="alert info" role="status">{{ message }}</div>
+      }
+
+      @if (task().subtasks.length > 0) {
+        <ul class="subtasks">
+          @for (s of task().subtasks; track s.id) {
+            <li>
+              <label>
+                <input type="checkbox" [checked]="s.isDone" [disabled]="busy()"
+                       (change)="toggleSubtask(s.id, $any($event.target).checked)" />
+                <span [class.struck]="s.isDone">{{ s.title }}</span>
+              </label>
+              <button type="button" class="btn ghost small" [disabled]="busy()"
+                      [attr.aria-label]="'Remove subtask ' + s.title" (click)="removeSubtask(s.id)">&times;</button>
+            </li>
+          }
+        </ul>
+      }
+
+      <form class="add-subtask" (submit)="$event.preventDefault(); addSubtask()">
+        <input class="input" name="subtask" [(ngModel)]="newSubtask" maxlength="200"
+               placeholder="Add a subtask" aria-label="New subtask" />
+        <button type="submit" class="btn small" [disabled]="busy() || !newSubtask.trim()">Add</button>
+      </form>
+
+      <div class="actions">
+        <button type="button" class="btn ai small" [disabled]="aiBusy()" (click)="aiBreakdown()">
+          @if (aiBusy()) { <span class="spinner" aria-hidden="true"></span> Thinking... } @else { &#10024; Break down with AI }
+        </button>
+        <span class="spacer"></span>
+        <button type="button" class="btn small" (click)="edit.emit(task())">Edit</button>
+        <button type="button" class="btn small danger" (click)="remove.emit(task())">Delete</button>
+      </div>
+    </div>
+  }
+</article>

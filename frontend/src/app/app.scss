@@ -1,0 +1,21 @@
+:host { display: block; min-height: 100vh; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px clamp(16px, 4vw, 40px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--accent); font-weight: 750; font-size: 18px; text-decoration: none;
+  span { color: var(--text); }
+}
+
+.session { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.who { color: var(--muted); max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+main { padding: clamp(16px, 4vw, 40px); max-width: 1000px; margin: 0 auto; }

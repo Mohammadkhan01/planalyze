@@ -1,0 +1,17 @@
+dialog.editor {
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto;
+  padding: 0; color: var(--text);
+  &::backdrop { background: rgb(10 11 20 / 55%); backdrop-filter: blur(2px); }
+}
+form { display: grid; gap: 16px; padding: 22px; }
+h2 { font-size: 20px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.ai { display: grid; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; p { margin: 2px 0 0; color: var(--muted); font-size: 13px; } }
+.suggestion { display: grid; gap: 8px; .summary, .priority-line { margin: 0; } }
+.priority-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; legend { font-weight: 600; font-size: 13px; margin-bottom: 4px; padding: 0; } label { display: flex; gap: 8px; align-items: flex-start; } }
+.footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }

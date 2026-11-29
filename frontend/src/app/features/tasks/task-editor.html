@@ -1,0 +1,83 @@
+<dialog #dialog class="card editor" aria-labelledby="editor-title" (cancel)="$event.preventDefault(); close()">
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 id="editor-title">{{ isEdit ? 'Edit task' : 'New task' }}</h2>
+
+    @if (error(); as message) {
+      <div class="alert error" role="alert">{{ message }}</div>
+    }
+
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" class="input" formControlName="title" maxlength="200" [class.invalid]="invalid('title')"
+             placeholder="e.g. Plan the Q3 product launch" />
+      @if (invalid('title')) {
+        <span class="field-error">A title is required.</span>
+      }
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" class="input" formControlName="description" maxlength="4000"
+                placeholder="Details, context, or a list of steps (one per line, starting with - )"></textarea>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="priority">Priority</label>
+        <select id="priority" class="input" formControlName="priority">
+          @for (p of priorities; track p) {
+            <option [value]="p">{{ p }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="due">Due date</label>
+        <input id="due" type="date" class="input" formControlName="dueDate" />
+      </div>
+    </div>
+
+    <div class="ai">
+      <div class="ai-head">
+        <div>
+          <strong>&#10024; AI assistant</strong>
+          <p>Suggests a priority, a summary and steps for this task.</p>
+        </div>
+        <button type="button" class="btn ai small" [disabled]="analyzing()" (click)="suggest()">
+          @if (analyzing()) { <span class="spinner" aria-hidden="true"></span> Thinking... } @else { Suggest }
+        </button>
+      </div>
+
+      @if (suggestion(); as s) {
+        <div class="suggestion" aria-live="polite">
+          <p class="summary">{{ s.summary }}</p>
+          <p class="priority-line">
+            Suggested priority: <span class="badge" [class]="s.suggestedPriority">{{ s.suggestedPriority }}</span>
+            @if (form.controls.priority.value !== s.suggestedPriority) {
+              <button type="button" class="btn small" (click)="applyPriority()">Apply</button>
+            }
+          </p>
+          @if (!isEdit) {
+            <fieldset>
+              <legend>Add these subtasks</legend>
+              @for (item of s.subtasks; track item) {
+                <label>
+                  <input type="checkbox" [checked]="selectedSubtasks().has(item)"
+                         (change)="toggleSubtask(item, $any($event.target).checked)" />
+                  {{ item }}
+                </label>
+              }
+            </fieldset>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="footer">
+      <button type="button" class="btn" (click)="close()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">
+        @if (saving()) { <span class="spinner" aria-hidden="true"></span> }
+        {{ isEdit ? 'Save changes' : 'Create task' }}
+      </button>
+    </div>
+  </form>
+</dialog>

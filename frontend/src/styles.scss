@@ -1,0 +1,115 @@
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1f2f8;
+  --border: #e3e5ef;
+  --text: #1c1e2e;
+  --muted: #666b85;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eceafd;
+  --danger: #d92d4a;
+  --danger-soft: #fdecef;
+  --success: #168a5b;
+  --success-soft: #e4f6ee;
+  --warn: #b45f06;
+  --warn-soft: #fff2de;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgb(20 22 40 / 6%), 0 4px 16px rgb(20 22 40 / 5%);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11121a;
+    --surface: #1a1c28;
+    --surface-2: #232636;
+    --border: #2d3045;
+    --text: #eceef8;
+    --muted: #9a9fba;
+    --accent: #7c75ff;
+    --accent-hover: #918bff;
+    --accent-soft: #28264d;
+    --danger: #ff6b84;
+    --danger-soft: #3a1c26;
+    --success: #4cd29b;
+    --success-soft: #16312a;
+    --warn: #ffb257;
+    --warn-soft: #3a2b14;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; font-weight: 550; white-space: nowrap;
+  transition: background .15s, border-color .15s, opacity .15s;
+
+  &:hover:not(:disabled) { background: var(--surface-2); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+  &.primary { background: var(--accent); border-color: var(--accent); color: #fff; &:hover:not(:disabled) { background: var(--accent-hover); } }
+  &.danger { color: var(--danger); &:hover:not(:disabled) { background: var(--danger-soft); } }
+  &.ghost { border-color: transparent; background: transparent; &:hover:not(:disabled) { background: var(--surface-2); } }
+  &.small { padding: 4px 10px; font-size: 13px; }
+  &.ai { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+}
+
+.field { display: grid; gap: 6px; label { font-weight: 550; font-size: 13px; } }
+
+.input, select.input, textarea.input {
+  width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface); min-width: 0;
+  &:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  &.invalid { border-color: var(--danger); }
+}
+textarea.input { resize: vertical; min-height: 84px; }
+
+.field-error { color: var(--danger); font-size: 13px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+.alert {
+  padding: 10px 14px; border-radius: 10px; font-size: 14px;
+  &.error { background: var(--danger-soft); color: var(--danger); }
+  &.info { background: var(--accent-soft); color: var(--accent); }
+}
+
+.badge {
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted);
+  &.Low { background: var(--surface-2); color: var(--muted); }
+  &.Medium { background: var(--accent-soft); color: var(--accent); }
+  &.High { background: var(--warn-soft); color: var(--warn); }
+  &.Urgent { background: var(--danger-soft); color: var(--danger); }
+  &.overdue { background: var(--danger-soft); color: var(--danger); }
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+  display: inline-block; animation: spin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

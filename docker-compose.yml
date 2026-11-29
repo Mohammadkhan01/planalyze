@@ -1,0 +1,39 @@
+# Full stack: SQL Server + API + Angular (nginx). Copy .env.example to .env first.
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?set SA_PASSWORD in .env}
+    ports:
+      - "14331:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 12
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Server=db,1433;Database=TaskFlow;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env (32+ chars)}
+      Ai__Provider: ${AI_PROVIDER:-Heuristic}
+      Ai__ApiKey: ${OPENAI_API_KEY:-}
+      Swagger__Enabled: "true"
+      # TLS is terminated by whatever sits in front of nginx in a real deployment.
+      Https__Redirect: "false"
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports:
+      - "8281:80"
+
+volumes:
+  sqldata:
