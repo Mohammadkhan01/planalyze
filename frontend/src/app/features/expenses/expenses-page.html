@@ -9,6 +9,7 @@
   <div class="card empty">
     <strong>Add a farm first</strong>
     <span>Expenses belong to a farm. Create one under Setup.</span>
+    <a class="btn primary" routerLink="/setup">Go to Setup</a>
   </div>
 } @else {
   <div class="stack">
@@ -42,7 +43,11 @@
         <div class="draft-note" role="status">
           <div class="row small">
             <span class="badge accent">{{ confidenceLabel(d) }}</span>
-            <span class="muted">Check the highlighted fields, then save.</span>
+            @if (lowConfidence().size > 0) {
+              <span class="muted">Check the highlighted fields, then save.</span>
+            } @else {
+              <span class="muted">Review the form, then save.</span>
+            }
             <button type="button" class="btn small ghost" (click)="dismissDraft()">Dismiss</button>
           </div>
           @if (d.warnings.length > 0) {

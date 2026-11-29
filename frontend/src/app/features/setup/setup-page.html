@@ -71,7 +71,7 @@
                   <td>{{ u.type }}</td>
                   <td class="num">{{ u.area ?? '-' }}</td>
                   @if (auth.canManageStructure()) {
-                    <td class="right"><button type="button" class="btn small ghost danger" (click)="archive(u)" [disabled]="busy()">Archive</button></td>
+                    <td class="right"><button type="button" class="btn small ghost danger" (click)="confirmArchive(u)" [disabled]="busy()">Archive</button></td>
                   }
                 </tr>
               }

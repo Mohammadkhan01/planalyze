@@ -98,6 +98,10 @@ export class SetupPage {
     });
   }
 
+  protected confirmArchive(unit: ProductionUnit): void {
+    if (confirm(`Archive ${unit.name}? It disappears from the lists but its history is kept.`)) this.archive(unit);
+  }
+
   protected archive(unit: ProductionUnit): void {
     this.run(this.api.archiveUnit(unit.id), () =>
       this.units.update((all) => all.map((u) => (u.id === unit.id ? { ...u, isArchived: true } : u))),

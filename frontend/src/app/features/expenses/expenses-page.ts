@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { FarmApi } from '../../core/farm-api.service';
@@ -13,7 +14,7 @@ const LOW_CONFIDENCE = 0.6;
 
 @Component({
   selector: 'app-expenses-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.scss',
 })
