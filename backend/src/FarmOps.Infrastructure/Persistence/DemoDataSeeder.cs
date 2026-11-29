@@ -148,6 +148,49 @@ public static class DemoDataSeeder
             Collected(CollectionKind.Vegetable, "Brinjal", 12, "kg", brinjal, 0));
         db.BuyerPayments.Add(new BuyerPayment(tenant.Id, null, farm.Id, "Rahim Bepary", Ago(1), 500, "Part of the milk bill", worker.Id, worker.DisplayName));
 
+        db.Sales.AddRange(
+            new Sale(tenant.Id, null, goats.Id, Ago(12), "Goat", 1, "head", 15000, "Rahim", 15000),
+            new Sale(tenant.Id, null, goats.Id, Ago(20), "Goat", 1, "head", 14000, "Salam Trader", 4000));
+
+        LivestockEvent Herd(ProductionCycle cycle, LivestockEventKind kind, int count, int daysAgo, string? note = null) =>
+            new(tenant.Id, null, cycle.Id, Ago(daysAgo), kind, count, note, worker.Id, worker.DisplayName);
+        db.LivestockEvents.AddRange(
+            Herd(goats, LivestockEventKind.Birth, 2, 20, "Two kids born"),
+            Herd(goats, LivestockEventKind.Death, 1, 9, "Weak kid"),
+            Herd(broiler, LivestockEventKind.Death, 40, 8, "Heat stress"),
+            Herd(broiler, LivestockEventKind.Death, 18, 3),
+            Herd(cattle, LivestockEventKind.Birth, 1, 40, "Calf born"));
+
+        InventoryItem Item(string name, StockCategory category, string unit, decimal reorder) => new(tenant.Id, null, farm.Id, name, category, unit, reorder);
+        var broilerFeed = Item("Broiler feed", StockCategory.Feed, "kg", 200);
+        var goatFeed = Item("Goat feed", StockCategory.Feed, "kg", 60);
+        var vaccine = Item("Newcastle vaccine", StockCategory.Medicine, "dose", 500);
+        db.InventoryItems.AddRange(broilerFeed, goatFeed, vaccine);
+
+        StockMovement Stock(InventoryItem item, StockMovementKind kind, decimal qty, int daysAgo, decimal? cost = null, ProductionCycle? cycle = null) =>
+            new(tenant.Id, null, item.Id, Ago(daysAgo), kind, qty, cost, cycle?.Id, null, worker.Id, worker.DisplayName);
+        db.StockMovements.AddRange(
+            Stock(broilerFeed, StockMovementKind.In, 1000, 10, 42000),
+            Stock(broilerFeed, StockMovementKind.Use, 120, 8, null, broiler),
+            Stock(broilerFeed, StockMovementKind.Use, 130, 5, null, broiler),
+            Stock(broilerFeed, StockMovementKind.Use, 150, 2, null, broiler),
+            Stock(broilerFeed, StockMovementKind.Use, 440, 0, null, broiler),
+            Stock(goatFeed, StockMovementKind.In, 300, 13, 11500),
+            Stock(goatFeed, StockMovementKind.Use, 90, 6, null, goats),
+            Stock(vaccine, StockMovementKind.In, 3000, 18, 4500),
+            Stock(vaccine, StockMovementKind.Use, 1500, 17, null, broiler));
+
+        var abdul = new Employee(tenant.Id, null, farm.Id, "Abdul Karim", "01711-000000", 600);
+        var jahid = new Employee(tenant.Id, null, farm.Id, "Jahid Hasan", "01811-000000", 500);
+        db.Employees.AddRange(abdul, jahid);
+        for (var d = 1; d <= 14; d++)
+        {
+            db.Attendance.Add(new AttendanceRecord(tenant.Id, abdul.Id, Ago(d), d % 7 == 0 ? AttendanceStatus.Absent : AttendanceStatus.Present, abdul.DailyWage));
+            db.Attendance.Add(new AttendanceRecord(tenant.Id, jahid.Id, Ago(d), d % 5 == 0 ? AttendanceStatus.HalfDay : AttendanceStatus.Present, jahid.DailyWage));
+        }
+        db.WagePayments.Add(new WagePayment(tenant.Id, null, abdul.Id, Ago(1), 7000, WagePaymentKind.Salary, "Two weeks"));
+        db.WagePayments.Add(new WagePayment(tenant.Id, null, jahid.Id, Ago(10), 1000, WagePaymentKind.Advance, "Advance for family"));
+
         await db.SaveChangesAsync(ct);
     }
 
