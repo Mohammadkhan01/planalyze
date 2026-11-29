@@ -31,7 +31,8 @@ public static class DemoDataSeeder
         db.Tenants.Add(tenant);
         db.Users.Add(new User(tenant.Id, DemoEmail, "Huzaif", passwords.Hash(DemoPassword), UserRole.Owner));
         db.Users.Add(new User(tenant.Id, "manager@farmops.local", "Manha", passwords.Hash(DemoPassword), UserRole.Manager));
-        db.Users.Add(new User(tenant.Id, "worker@farmops.local", "Farm Worker", passwords.Hash(DemoPassword), UserRole.Worker));
+        var worker = new User(tenant.Id, "worker@farmops.local", "Farm Worker", passwords.Hash(DemoPassword), UserRole.Worker);
+        db.Users.Add(worker);
 
         var farm = new Farm(tenant.Id, "Huzaif & Manha Farm", "Mymensingh");
         db.Farms.Add(farm);
@@ -104,6 +105,48 @@ public static class DemoDataSeeder
             new Sale(tenant.Id, null, tomato.Id, Ago(6), "Tomato", 120, "kg", 60, "Local market", 7200),
             new Sale(tenant.Id, null, brinjal.Id, Ago(4), "Brinjal", 90, "kg", 45, "Local market", 4050),
             new Sale(tenant.Id, null, fish.Id, Ago(3), "Rui", 80, "kg", 180, "Fish trader", 10000));
+
+        (string Title, string Start, string End)[] routine =
+        [
+            ("Milk the cows (গরুর দুধ দোয়ানো)", "05:00", "06:00"),
+            ("Clean the sheds (শেড পরিষ্কার)", "06:00", "08:00"),
+            ("Cut grass for the animals (ঘাস কাটা)", "08:00", "09:00"),
+            ("Feed animals and poultry (খাবার দেওয়া)", "09:00", "10:00"),
+            ("Prune vegetables and trees (সবজি ও গাছ ছাঁটাই)", "10:00", "12:00"),
+            ("Check the pond, water and fish feed (পুকুর দেখা)", "12:00", "13:00"),
+            ("Collect eggs and vegetables (ডিম ও সবজি সংগ্রহ)", "14:00", "16:00"),
+            ("Evening check and lock up (সন্ধ্যার পরিদর্শন)", "17:30", "18:30"),
+        ];
+        var routineTasks = routine
+            .Select(r => new RoutineTask(tenant.Id, farm.Id, r.Title, TimeOnly.Parse(r.Start), TimeOnly.Parse(r.End)))
+            .ToList();
+        db.RoutineTasks.AddRange(routineTasks);
+        foreach (var task in routineTasks.Take(4))
+            db.RoutineCompletions.Add(new RoutineCompletion(tenant.Id, task.Id, today, worker.Id, worker.DisplayName, clock.UtcNow));
+        foreach (var task in routineTasks.Take(7))
+            db.RoutineCompletions.Add(new RoutineCompletion(tenant.Id, task.Id, Ago(1), worker.Id, worker.DisplayName, clock.UtcNow.AddDays(-1)));
+
+        CollectionEntry Collected(CollectionKind kind, string product, decimal qty, string unit, ProductionCycle? cycle, int daysAgo, string? buyer = null, decimal rate = 0, decimal received = 0)
+        {
+            var entry = new CollectionEntry(tenant.Id, null, farm.Id, cycle?.Id, Ago(daysAgo), kind, product, qty, unit, null, worker.Id, worker.DisplayName);
+            if (buyer is not null)
+            {
+                var sale = new Sale(tenant.Id, entry.Id, cycle!.Id, Ago(daysAgo), product, qty, unit, rate, buyer, received);
+                db.Sales.Add(sale);
+                entry.LinkSale(sale.Id);
+            }
+            return entry;
+        }
+
+        db.Collections.AddRange(
+            Collected(CollectionKind.Milk, "Milk", 24, "liter", cattle, 2, "Rahim Bepary", 70, 1000),
+            Collected(CollectionKind.Milk, "Milk", 22, "liter", cattle, 1, "Rahim Bepary", 70, 1000),
+            Collected(CollectionKind.Milk, "Milk", 23, "liter", cattle, 0, "Rahim Bepary", 70, 1000),
+            Collected(CollectionKind.Eggs, "Eggs", 96, "pcs", null, 1),
+            Collected(CollectionKind.Eggs, "Eggs", 104, "pcs", null, 0),
+            Collected(CollectionKind.Vegetable, "Tomato", 18, "kg", tomato, 0),
+            Collected(CollectionKind.Vegetable, "Brinjal", 12, "kg", brinjal, 0));
+        db.BuyerPayments.Add(new BuyerPayment(tenant.Id, null, farm.Id, "Rahim Bepary", Ago(1), 500, "Part of the milk bill", worker.Id, worker.DisplayName));
 
         await db.SaveChangesAsync(ct);
     }

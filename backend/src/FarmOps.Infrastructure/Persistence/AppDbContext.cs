@@ -15,6 +15,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<ProductionCycle> Cycles => Set<ProductionCycle>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Sale> Sales => Set<Sale>();
+    public DbSet<RoutineTask> RoutineTasks => Set<RoutineTask>();
+    public DbSet<RoutineCompletion> RoutineCompletions => Set<RoutineCompletion>();
+    public DbSet<CollectionEntry> Collections => Set<CollectionEntry>();
+    public DbSet<BuyerPayment> BuyerPayments => Set<BuyerPayment>();
 
     // Evaluated per context instance. With no authenticated user it is Guid.Empty, which matches no row,
     // so a missing tenant can only ever hide data, never expose it.
@@ -29,6 +33,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         modelBuilder.Entity<ProductionCycle>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Expense>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<Sale>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RoutineTask>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<RoutineCompletion>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<CollectionEntry>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<BuyerPayment>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -42,6 +50,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         EnsureWritesStayInTenant();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
+
+    public void Detach(object entity) => Entry(entity).State = EntityState.Detached;
 
     public Task<bool> ExistsInAnyTenantAsync<T>(Guid id, CancellationToken ct) where T : class, ITenantOwned =>
         Set<T>().IgnoreQueryFilters().AnyAsync(e => EF.Property<Guid>(e, "Id") == id, ct);

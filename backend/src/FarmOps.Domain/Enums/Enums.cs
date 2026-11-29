@@ -14,3 +14,6 @@ public enum ExpenseScope { Farm = 0, Enterprise = 1, Unit = 2, Cycle = 3 }
 public enum ExpenseNature { Operating = 0, Capital = 1, NonFarm = 2 }
 
 public enum AllocationMethod { Equal = 0, HeadCount = 1, Area = 2 }
+
+/// <summary>What a worker collected. Eggs and milk have a fixed product and unit; vegetables and other produce are named.</summary>
+public enum CollectionKind { Eggs = 0, Milk = 1, Vegetable = 2, Other = 3 }

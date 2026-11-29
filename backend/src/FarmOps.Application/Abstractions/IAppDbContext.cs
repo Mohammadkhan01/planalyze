@@ -16,6 +16,13 @@ public interface IAppDbContext
     DbSet<ProductionCycle> Cycles { get; }
     DbSet<Expense> Expenses { get; }
     DbSet<Sale> Sales { get; }
+    DbSet<RoutineTask> RoutineTasks { get; }
+    DbSet<RoutineCompletion> RoutineCompletions { get; }
+    DbSet<CollectionEntry> Collections { get; }
+    DbSet<BuyerPayment> BuyerPayments { get; }
+
+    /// <summary>Stops tracking an entity whose insert failed, so the context stays usable.</summary>
+    void Detach(object entity);
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 

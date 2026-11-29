@@ -1,6 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using FarmOps.Application.Auth;
 using FarmOps.Application.Features.Ai;
+using FarmOps.Application.Features.Buyers;
+using FarmOps.Application.Features.Collections;
+using FarmOps.Application.Features.Routine;
 using FarmOps.Application.Features.Cycles;
 using FarmOps.Application.Features.Expenses;
 using FarmOps.Application.Features.Farms;
@@ -22,6 +25,9 @@ public static class DependencyInjection
         services.AddScoped<ISaleService, SaleService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IAiService, AiService>();
+        services.AddScoped<IRoutineService, RoutineService>();
+        services.AddScoped<ICollectionService, CollectionService>();
+        services.AddScoped<IBuyerService, BuyerService>();
         return services;
     }
 }
