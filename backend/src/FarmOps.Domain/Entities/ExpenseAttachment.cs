@@ -31,9 +31,20 @@ public sealed class ExpenseAttachment : TenantEntity
     public string FileName { get; private set; } = string.Empty;
     public string ContentType { get; private set; } = string.Empty;
     public int SizeBytes { get; private set; }
-    public byte[] Content { get; private set; } = [];
+    /// <summary>The bytes when stored in the database; null once the file lives in <see cref="StorageKey"/>.</summary>
+    public byte[]? Content { get; private set; }
+
+    /// <summary>Where an external store (disk or blob storage) keeps the file; null when it is in the database.</summary>
+    public string? StorageKey { get; private set; }
     public Guid UploadedByUserId { get; private set; }
     public string UploadedByName { get; private set; } = string.Empty;
+
+    public void MoveTo(string storageKey)
+    {
+        if (string.IsNullOrWhiteSpace(storageKey)) throw new DomainException("A storage key is required.");
+        StorageKey = storageKey;
+        Content = null;
+    }
 
     private static string CleanName(string? name)
     {

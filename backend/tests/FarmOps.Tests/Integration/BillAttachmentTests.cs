@@ -93,3 +93,44 @@ public sealed class BillAttachmentTests(ApiFactory factory) : ApiTestBase(factor
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync($"/api/v1/expense-attachments/{attachment.Id}")).StatusCode);
     }
 }
+
+public sealed class DiskStorageFactory : ApiFactory
+{
+    public string Folder { get; } = Path.Combine(Path.GetTempPath(), $"farmops-bills-{Guid.NewGuid():N}");
+
+    protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("Storage:Provider", "Disk");
+        builder.UseSetting("Storage:Path", Folder);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true);
+    }
+}
+
+public sealed class DiskBillStorageTests(DiskStorageFactory factory) : ApiTestBase(factory), IClassFixture<DiskStorageFactory>
+{
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+    [Fact]
+    public async Task Bills_can_be_kept_on_disk_instead_of_the_database()
+    {
+        var owner = await OwnerAsync();
+        var farm = await CreateFarmAsync(owner);
+        var expense = await AddExpenseAsync(owner, Expense(farm.Id, 90, DateOnly.FromDateTime(DateTime.UtcNow)));
+
+        var content = new MultipartFormDataContent { { new ByteArrayContent(Png) { Headers = { ContentType = new MediaTypeHeaderValue("image/png") } }, "file", "b.png" } };
+        var created = await ReadAsync<AttachmentDto>(await owner.PostAsync($"/api/v1/expenses/{expense.Id}/attachments", content));
+
+        Assert.Single(Directory.GetFiles(factory.Folder, "*", SearchOption.AllDirectories));
+        var file = await owner.GetAsync($"/api/v1/expense-attachments/{created.Id}");
+        Assert.Equal(Png, await file.Content.ReadAsByteArrayAsync());
+
+        await owner.DeleteAsync($"/api/v1/expense-attachments/{created.Id}");
+        Assert.Empty(Directory.GetFiles(factory.Folder, "*", SearchOption.AllDirectories));
+    }
+}

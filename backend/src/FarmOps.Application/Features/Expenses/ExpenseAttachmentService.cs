@@ -18,7 +18,7 @@ public interface IExpenseAttachmentService
     Task<Result> RemoveAsync(Guid id, CancellationToken ct);
 }
 
-public sealed class ExpenseAttachmentService(IAppDbContext db, ICurrentUser currentUser) : IExpenseAttachmentService
+public sealed class ExpenseAttachmentService(IAppDbContext db, ICurrentUser currentUser, IBillStorage storage) : IExpenseAttachmentService
 {
     public async Task<Result<IReadOnlyList<AttachmentDto>>> ListAsync(Guid expenseId, CancellationToken ct)
     {
@@ -59,17 +59,31 @@ public sealed class ExpenseAttachmentService(IAppDbContext db, ICurrentUser curr
             return Errors.Validation(ex.Message);
         }
 
+        if (!storage.InDatabase)
+            attachment.MoveTo(await storage.SaveAsync(currentUser.TenantId, attachment.Id, content, ct));
+
         db.ExpenseAttachments.Add(attachment);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            if (attachment.StorageKey is { } orphan) await storage.DeleteAsync(orphan, CancellationToken.None);
+            throw;
+        }
         return Result<AttachmentDto>.Success(ToDto(attachment));
     }
 
     public async Task<Result<AttachmentFile>> GetAsync(Guid id, CancellationToken ct)
     {
         var a = await db.ExpenseAttachments.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
-        return a is null
-            ? Errors.NotFound("Bill file not found.")
-            : Result<AttachmentFile>.Success(new AttachmentFile(a.FileName, a.ContentType, a.Content));
+        if (a is null) return Errors.NotFound("Bill file not found.");
+
+        var bytes = a.StorageKey is { } key ? await storage.ReadAsync(key, ct) : a.Content;
+        return bytes is null
+            ? Errors.NotFound("The bill file is missing from storage.")
+            : Result<AttachmentFile>.Success(new AttachmentFile(a.FileName, a.ContentType, bytes));
     }
 
     public async Task<Result> RemoveAsync(Guid id, CancellationToken ct)
@@ -78,6 +92,7 @@ public sealed class ExpenseAttachmentService(IAppDbContext db, ICurrentUser curr
         if (a is null) return Result.Failure(Errors.NotFound("Bill file not found."));
         db.ExpenseAttachments.Remove(a);
         await db.SaveChangesAsync(ct);
+        if (a.StorageKey is { } key) await storage.DeleteAsync(key, ct);
         return Result.Success();
     }
 

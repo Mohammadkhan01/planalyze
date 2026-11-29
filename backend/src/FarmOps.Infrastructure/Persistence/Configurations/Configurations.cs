@@ -214,7 +214,7 @@ internal sealed class ExpenseAttachmentConfiguration : IEntityTypeConfiguration<
         b.Property(x => x.FileName).HasMaxLength(120).IsRequired();
         b.Property(x => x.ContentType).HasMaxLength(60).IsRequired();
         b.Property(x => x.UploadedByName).HasMaxLength(100).IsRequired();
-        b.Property(x => x.Content).IsRequired();
+        b.Property(x => x.StorageKey).HasMaxLength(200);
         b.HasIndex(x => new { x.TenantId, x.ExpenseId });
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Expense>().WithMany().HasForeignKey(x => x.ExpenseId).OnDelete(DeleteBehavior.Restrict);

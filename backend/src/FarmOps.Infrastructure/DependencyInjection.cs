@@ -41,6 +41,12 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordService, PasswordService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
 
+        var storagePath = config["Storage:Path"];
+        if (string.Equals(config["Storage:Provider"], "Disk", StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IBillStorage>(new DiskBillStorage(Path.GetFullPath(string.IsNullOrWhiteSpace(storagePath) ? "App_Data/bills" : storagePath)));
+        else
+            services.AddSingleton<IBillStorage, DatabaseBillStorage>();
+
         services.AddExpenseExtractor();
         return services;
     }
