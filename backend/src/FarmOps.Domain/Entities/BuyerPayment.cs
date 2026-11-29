@@ -32,4 +32,10 @@ public sealed class BuyerPayment : TenantEntity
     public string? Note { get; private set; }
     public Guid RecordedByUserId { get; private set; }
     public string RecordedByName { get; private set; } = string.Empty;
+
+    public void ReassignBuyer(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new DomainException("Buyer name is required.");
+        Buyer = name.Trim();
+    }
 }

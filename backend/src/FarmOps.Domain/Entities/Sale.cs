@@ -43,4 +43,11 @@ public sealed class Sale : TenantEntity
     public decimal PaidAmount { get; private set; }
 
     public decimal Due => Amount - PaidAmount;
+
+    /// <summary>Used when two spellings of one buyer are merged.</summary>
+    public void ReassignBuyer(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new DomainException("Buyer name is required.");
+        Buyer = name.Trim();
+    }
 }

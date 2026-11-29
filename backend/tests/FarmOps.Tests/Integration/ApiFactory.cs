@@ -13,6 +13,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:Provider", "Sqlite");
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_dbPath}");
         builder.UseSetting("Jwt:SigningKey", "integration-test-signing-key-0123456789abcdef");
+        builder.UseSetting("App:TimeZone", TestClock.ZoneId);
         builder.UseSetting("Ai:Provider", "Heuristic");
         builder.UseSetting("RateLimiting:AuthPerMinute", "1000");
         builder.UseSetting("RateLimiting:AiPerMinute", "1000");

@@ -23,8 +23,17 @@ public sealed record BuyerPaymentRequest(
 
 public sealed record BuyerPaymentDto(Guid Id, string Buyer, DateOnly Date, decimal Amount, string? Note, string RecordedBy);
 
+public sealed record MergeBuyersRequest(
+    [Required] Guid FarmId,
+    [Required, StringLength(120, MinimumLength = 1)] string From,
+    [Required, StringLength(120, MinimumLength = 1)] string Into);
+
+public sealed record DuplicateBuyersDto(IReadOnlyList<string> Names, string Suggested);
+
 public interface IBuyerService
 {
+    Task<Result<IReadOnlyList<DuplicateBuyersDto>>> DuplicatesAsync(Guid farmId, CancellationToken ct);
+    Task<Result<int>> MergeAsync(MergeBuyersRequest request, CancellationToken ct);
     Task<Result<IReadOnlyList<BuyerBalanceDto>>> BalancesAsync(Guid farmId, CancellationToken ct);
     Task<Result<BuyerStatementDto>> StatementAsync(Guid farmId, string buyer, CancellationToken ct);
     Task<Result<BuyerPaymentDto>> RecordPaymentAsync(BuyerPaymentRequest request, CancellationToken ct);
@@ -103,6 +112,44 @@ public sealed class BuyerService(IAppDbContext db, ICurrentUser currentUser, ICl
         return Result<BuyerPaymentDto>.Success(ToDto(payment));
     }
 
+    public async Task<Result<IReadOnlyList<DuplicateBuyersDto>>> DuplicatesAsync(Guid farmId, CancellationToken ct)
+    {
+        if (!await db.Farms.AnyAsync(f => f.Id == farmId, ct)) return Errors.NotFound("Farm not found.");
+        var (sales, payments) = await LoadAsync(farmId, null, ct);
+        var counts = sales.Select(s => s.Buyer!.Trim()).Concat(payments.Select(p => p.Buyer.Trim()))
+            .GroupBy(n => n, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        var names = counts.Keys.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+
+        var parent = names.ToDictionary(n => n, n => n, StringComparer.OrdinalIgnoreCase);
+        string Find(string n) => parent[n] == n ? n : parent[n] = Find(parent[n]);
+        for (var i = 0; i < names.Count; i++)
+            for (var j = i + 1; j < names.Count; j++)
+                if (BuyerNames.LookAlike(names[i], names[j])) parent[Find(names[i])] = Find(names[j]);
+
+        var groups = names.GroupBy(Find, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)
+            .Select(g => new DuplicateBuyersDto(g.ToList(), g.OrderByDescending(n => counts[n]).ThenByDescending(n => n.Length).First()))
+            .ToList();
+        return Result<IReadOnlyList<DuplicateBuyersDto>>.Success(groups);
+    }
+
+    /// <summary>Renames every sale and payment of one spelling to another, so the balances become one.</summary>
+    public async Task<Result<int>> MergeAsync(MergeBuyersRequest r, CancellationToken ct)
+    {
+        if (!await db.Farms.AnyAsync(f => f.Id == r.FarmId, ct)) return Errors.NotFound("Farm not found.");
+        var into = r.Into.Trim();
+        if (Same(r.From, into) && r.From.Trim() == into) return Errors.Validation("Choose two different names.");
+
+        var cycleIds = await db.Cycles.Where(c => c.FarmId == r.FarmId).Select(c => c.Id).ToListAsync(ct);
+        var sales = (await db.Sales.Where(s => s.Buyer != null && cycleIds.Contains(s.CycleId)).ToListAsync(ct)).Where(s => Same(s.Buyer, r.From)).ToList();
+        var payments = (await db.BuyerPayments.Where(p => p.FarmId == r.FarmId).ToListAsync(ct)).Where(p => Same(p.Buyer, r.From)).ToList();
+        if (sales.Count == 0 && payments.Count == 0) return Errors.NotFound("No dealings with that buyer.");
+
+        foreach (var s in sales) s.ReassignBuyer(into);
+        foreach (var p in payments) p.ReassignBuyer(into);
+        await db.SaveChangesAsync(ct);
+        return Result<int>.Success(sales.Count + payments.Count);
+    }
+
     private async Task<(List<Sale> Sales, List<BuyerPayment> Payments)> LoadAsync(Guid farmId, string? buyer, CancellationToken ct)
     {
         var cycleIds = await db.Cycles.AsNoTracking().Where(c => c.FarmId == farmId).Select(c => c.Id).ToListAsync(ct);
@@ -120,4 +167,38 @@ public sealed class BuyerService(IAppDbContext db, ICurrentUser currentUser, ICl
         string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static BuyerPaymentDto ToDto(BuyerPayment p) => new(p.Id, p.Buyer, p.PaymentDate, p.Amount, p.Note, p.RecordedByName);
+}
+
+/// <summary>Decides when two typed names are probably the same person ("Rahim", "rahim bepary", "Rahimm").</summary>
+public static class BuyerNames
+{
+    private static readonly string[] Titles = ["bepary", "beparee", "bepari", "vai", "bhai", "mia", "miah", "sir", "haji", "md"];
+
+    public static string Key(string name)
+    {
+        var words = name.ToLowerInvariant().Split([' ', '.', ',', '-', '_'], StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => !Titles.Contains(w));
+        return string.Concat(words);
+    }
+
+    public static bool LookAlike(string a, string b)
+    {
+        var x = Key(a);
+        var y = Key(b);
+        if (x.Length == 0 || y.Length == 0) return false;
+        if (x == y) return true;
+        if (Math.Min(x.Length, y.Length) >= 4 && (x.StartsWith(y, StringComparison.Ordinal) || y.StartsWith(x, StringComparison.Ordinal))) return true;
+        return Math.Min(x.Length, y.Length) >= 5 && Distance(x, y) <= 1;
+    }
+
+    private static int Distance(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (var i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (var j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (var i = 1; i <= a.Length; i++)
+            for (var j = 1; j <= b.Length; j++)
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+        return d[a.Length, b.Length];
+    }
 }

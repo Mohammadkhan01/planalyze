@@ -6,6 +6,8 @@ internal sealed class SystemClock(TimeZoneInfo farmTimeZone) : IClock
 {
     public DateTime UtcNow => DateTime.UtcNow;
 
+    public DateTime LocalNow => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, farmTimeZone);
+
     public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, farmTimeZone));
 
     public static TimeZoneInfo Resolve(string? id)

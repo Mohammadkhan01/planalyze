@@ -235,3 +235,104 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class LivestockEventConfiguration : IEntityTypeConfiguration<LivestockEvent>
+{
+    public void Configure(EntityTypeBuilder<LivestockEvent> b)
+    {
+        b.ToTable("LivestockEvents");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.Ignore(x => x.Delta);
+        b.HasIndex(x => new { x.TenantId, x.CycleId, x.EventDate });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductionCycle>().WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class InventoryItemConfiguration : IEntityTypeConfiguration<InventoryItem>
+{
+    public void Configure(EntityTypeBuilder<InventoryItem> b)
+    {
+        b.ToTable("InventoryItems");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Name).HasMaxLength(80).IsRequired();
+        b.Property(x => x.Unit).HasMaxLength(20).IsRequired();
+        b.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ReorderLevel).HasPrecision(14, 3);
+        b.HasIndex(x => new { x.TenantId, x.FarmId });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement>
+{
+    public void Configure(EntityTypeBuilder<StockMovement> b)
+    {
+        b.ToTable("StockMovements");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Quantity).HasPrecision(14, 3);
+        b.Property(x => x.TotalCost).HasPrecision(14, 2);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.Ignore(x => x.Delta);
+        b.HasIndex(x => new { x.TenantId, x.ItemId, x.MovementDate });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<InventoryItem>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
+{
+    public void Configure(EntityTypeBuilder<Employee> b)
+    {
+        b.ToTable("Employees");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Phone).HasMaxLength(30);
+        b.Property(x => x.DailyWage).HasPrecision(14, 2);
+        b.HasIndex(x => new { x.TenantId, x.FarmId });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AttendanceRecordConfiguration : IEntityTypeConfiguration<AttendanceRecord>
+{
+    public void Configure(EntityTypeBuilder<AttendanceRecord> b)
+    {
+        b.ToTable("Attendance");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.WageRate).HasPrecision(14, 2);
+        b.Ignore(x => x.Earned);
+        b.HasIndex(x => new { x.TenantId, x.EmployeeId, x.Date }).IsUnique();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class WagePaymentConfiguration : IEntityTypeConfiguration<WagePayment>
+{
+    public void Configure(EntityTypeBuilder<WagePayment> b)
+    {
+        b.ToTable("WagePayments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Amount).HasPrecision(14, 2);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.HasIndex(x => new { x.TenantId, x.EmployeeId, x.PaymentDate });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

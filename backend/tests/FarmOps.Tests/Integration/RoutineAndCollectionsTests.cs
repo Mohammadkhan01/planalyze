@@ -10,7 +10,7 @@ namespace FarmOps.Tests.Integration;
 
 public sealed class RoutineAndCollectionsTests(ApiFactory factory) : ApiTestBase(factory)
 {
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(6));
+    private static DateOnly Today => TestClock.Today;
 
     private static async Task<RoutineTaskDto> AddTaskAsync(HttpClient client, Guid farmId, string title = "Clean the sheds", string start = "06:00", string end = "08:00")
     {

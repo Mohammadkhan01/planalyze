@@ -8,7 +8,7 @@ namespace FarmOps.Tests.Integration;
 
 public sealed class BillAttachmentTests(ApiFactory factory) : ApiTestBase(factory)
 {
-    private static readonly DateOnly Day = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(6));
+    private static readonly DateOnly Day = TestClock.Today;
 
     private static readonly byte[] Png =
         [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 73, 72, 68, 82];
@@ -121,7 +121,7 @@ public sealed class DiskBillStorageTests(DiskStorageFactory factory) : ApiTestBa
     {
         var owner = await OwnerAsync();
         var farm = await CreateFarmAsync(owner);
-        var expense = await AddExpenseAsync(owner, Expense(farm.Id, 90, DateOnly.FromDateTime(DateTime.UtcNow)));
+        var expense = await AddExpenseAsync(owner, Expense(farm.Id, 90, TestClock.Today));
 
         var content = new MultipartFormDataContent { { new ByteArrayContent(Png) { Headers = { ContentType = new MediaTypeHeaderValue("image/png") } }, "file", "b.png" } };
         var created = await ReadAsync<AttachmentDto>(await owner.PostAsync($"/api/v1/expenses/{expense.Id}/attachments", content));

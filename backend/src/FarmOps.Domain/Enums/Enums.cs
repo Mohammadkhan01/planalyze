@@ -17,3 +17,13 @@ public enum AllocationMethod { Equal = 0, HeadCount = 1, Area = 2 }
 
 /// <summary>What a worker collected. Eggs and milk have a fixed product and unit; vegetables and other produce are named.</summary>
 public enum CollectionKind { Eggs = 0, Milk = 1, Vegetable = 2, Other = 3 }
+
+public enum LivestockEventKind { Birth = 0, Purchase = 1, Death = 2, Sold = 3, Slaughtered = 4, Lost = 5 }
+
+public enum StockCategory { Feed = 0, Medicine = 1, Fertilizer = 2, Seed = 3, Other = 4 }
+
+public enum StockMovementKind { In = 0, Use = 1, Adjust = 2 }
+
+public enum AttendanceStatus { Absent = 0, HalfDay = 1, Present = 2 }
+
+public enum WagePaymentKind { Salary = 0, Advance = 1 }
