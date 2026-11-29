@@ -56,4 +56,15 @@ describe('I18n', () => {
       expect(placeholders(bangla), english).toBe(placeholders(english));
     }
   });
+
+  it('translates server messages that arrive with the numbers already filled in', () => {
+    i18n.set('bn');
+    expect(i18n.t('Only 5 are recorded in this cycle, so 9 cannot leave it.')).toBe('এই চক্রে মাত্র ৫টি লেখা আছে, তাই ৯টি কমানো যাবে না।');
+    expect(i18n.t('Only 12.5 kg of Goat feed is in stock.')).toBe('মজুতে Goat feed আছে মাত্র ১২.৫ কেজি।');
+    expect(i18n.t('This unit already has an active Cattle cycle. Close it before starting another.')).toContain('গরু');
+  });
+
+  it('leaves server messages alone in English', () => {
+    expect(i18n.t('Only 5 are recorded in this cycle, so 9 cannot leave it.')).toBe('Only 5 are recorded in this cycle, so 9 cannot leave it.');
+  });
 });
