@@ -70,8 +70,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     public void Detach(object entity) => Entry(entity).State = EntityState.Detached;
 
-    public Task<bool> ExistsInAnyTenantAsync<T>(Guid id, CancellationToken ct) where T : class, ITenantOwned =>
-        Set<T>().IgnoreQueryFilters().AnyAsync(e => EF.Property<Guid>(e, "Id") == id, ct);
+    /// <summary>
+    /// Asks across every business, for a client-made id that might already belong to someone else. It runs on its own
+    /// context with no tenant, so database row-level security (which would hide the other business's row) lets it through.
+    /// It answers only yes or no and never returns the row.
+    /// </summary>
+    public async Task<bool> ExistsInAnyTenantAsync<T>(Guid id, CancellationToken ct) where T : class, ITenantOwned
+    {
+        await using var system = new AppDbContext(options, NoUser.Instance);
+        return await system.Set<T>().IgnoreQueryFilters().AnyAsync(e => EF.Property<Guid>(e, "Id") == id, ct);
+    }
+
+    private sealed class NoUser : ICurrentUser
+    {
+        public static readonly NoUser Instance = new();
+        public bool IsAuthenticated => false;
+        public Guid UserId => Guid.Empty;
+        public Guid TenantId => Guid.Empty;
+        public Domain.Enums.UserRole Role => Domain.Enums.UserRole.Worker;
+    }
 
     /// <summary>Defence in depth: a tenant-owned row can only be inserted for the caller's own tenant.</summary>
     private void EnsureWritesStayInTenant()
