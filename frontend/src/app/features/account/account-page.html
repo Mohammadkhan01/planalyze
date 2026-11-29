@@ -1,0 +1,36 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'My account' | t }}</h1>
+    <p>{{ auth.user()?.displayName }} · {{ auth.user()?.email }}</p>
+  </div>
+</div>
+
+<div class="stack">
+  @if (auth.mustChangePassword()) {
+    <div class="alert warn" role="status">{{ 'Your owner gave you a temporary password. Choose your own before you continue.' | t }}</div>
+  }
+  @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+  @if (done()) { <div class="alert ok" role="status">{{ 'Password changed.' | t }}</div> }
+
+  <section class="card panel" aria-labelledby="pw-h">
+    <h2 id="pw-h">{{ 'Change password' | t }}</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="stack">
+      <div class="form-grid">
+        <div class="field">
+          <label for="a-current">{{ 'Current password' | t }}</label>
+          <input id="a-current" type="password" class="input" formControlName="current" autocomplete="current-password" [class.invalid]="invalid('current')" />
+        </div>
+        <div class="field">
+          <label for="a-next">{{ 'New password' | t }}</label>
+          <input id="a-next" type="password" class="input" formControlName="next" autocomplete="new-password" [class.invalid]="invalid('next')" />
+          <span class="hint">{{ 'At least 8 characters.' | t }}</span>
+        </div>
+        <div class="field">
+          <label for="a-again">{{ 'Repeat new password' | t }}</label>
+          <input id="a-again" type="password" class="input" formControlName="again" autocomplete="new-password" [class.invalid]="invalid('again')" />
+        </div>
+      </div>
+      <div class="row"><button type="submit" class="btn primary" [disabled]="busy()">{{ 'Change password' | t }}</button></div>
+    </form>
+  </section>
+</div>

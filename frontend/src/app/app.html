@@ -26,7 +26,7 @@
     }
 
     <div class="session">
-      <span class="who" [title]="user.email">{{ user.displayName }} <small>{{ user.role | t }}</small></span>
+      <a class="who" routerLink="/account" [title]="user.email" [attr.aria-label]="'My account' | t">{{ user.displayName }} <small>{{ user.role | t }}</small></a>
       <button type="button" class="btn small" (click)="auth.logout()">{{ 'Sign out' | t }}</button>
     </div>
   }

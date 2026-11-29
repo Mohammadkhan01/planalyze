@@ -28,6 +28,8 @@
 .farm-select + .session { margin-left: 0; }
 .who {
   color: var(--muted); max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-decoration: none;
+  &:hover { color: var(--text); }
   small { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 }
 

@@ -5,6 +5,7 @@
   </div>
 </div>
 
+@if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
 @if (error(); as message) {
   <div class="alert error" role="alert">{{ message | t }}</div>
 }
@@ -107,10 +108,10 @@
       <div class="panel-head"><h2 id="team-h">{{ 'Team' | t }}</h2></div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Role' | t }}</th></tr></thead>
+          <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Role' | t }}</th><th></th></tr></thead>
           <tbody>
             @for (m of team(); track m.id) {
-              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td></tr>
+              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td><td class="right">@if (m.role !== 'Owner') { <button type="button" class="btn small ghost" (click)="resetPassword(m)">{{ 'Reset password' | t }}</button> }</td></tr>
             }
           </tbody>
         </table>

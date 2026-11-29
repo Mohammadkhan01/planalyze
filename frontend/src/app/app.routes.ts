@@ -34,6 +34,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/expenses/expenses-page').then((m) => m.ExpensesPage),
   },
   {
+    path: 'account',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
+  },
+  {
     path: 'setup',
     canActivate: [authGuard],
     loadComponent: () => import('./features/setup/setup-page').then((m) => m.SetupPage),

@@ -27,18 +27,20 @@ function setup() {
 describe('AuthService', () => {
   beforeEach(() => localStorage.clear());
 
-  it('stores the session after login and clears it on logout', () => {
+  it('keeps the token in memory only and clears the sign-in flag on logout', () => {
     const { auth, ctrl } = setup();
     auth.login('a@b.co', 'password1').subscribe();
     ctrl.expectOne('/api/v1/auth/login').flush(response());
 
     expect(auth.isAuthenticated()).toBe(true);
     expect(auth.user()?.displayName).toBe('Ada');
-    expect(localStorage.getItem('farmops.session')).toContain('tok');
+    expect(localStorage.getItem('farmops.signedin')).toBe('1');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('tok');
 
     auth.logout(false);
+    ctrl.expectOne('/api/v1/auth/logout').flush(null);
     expect(auth.isAuthenticated()).toBe(false);
-    expect(localStorage.getItem('farmops.session')).toBeNull();
+    expect(localStorage.getItem('farmops.signedin')).toBeNull();
   });
 
   it('derives what each role may see', () => {
@@ -49,35 +51,62 @@ describe('AuthService', () => {
     expect(auth.isOwner()).toBe(false);
 
     auth.logout(false);
+    ctrl.expectOne('/api/v1/auth/logout').flush(null);
     auth.login('a@b.co', 'password1').subscribe();
     ctrl.expectOne('/api/v1/auth/login').flush(response());
     expect(auth.canSeeFinance()).toBe(true);
     expect(auth.isOwner()).toBe(true);
   });
 
-  it('ignores an expired stored session', () => {
-    localStorage.setItem(
-      'farmops.session',
-      JSON.stringify({ token: 'old', expiresAtUtc: new Date(Date.now() - 1000).toISOString(), user: {} }),
-    );
-    const { auth } = setup();
-    expect(auth.isAuthenticated()).toBe(false);
+  it('does not call the server on start when nobody was signed in', () => {
+    const { auth, ctrl } = setup();
+    let result: boolean | undefined;
+    auth.restore().subscribe((ok) => (result = ok));
+    ctrl.expectNone('/api/v1/auth/refresh');
+    expect(result).toBe(false);
   });
 
-  it('ignores corrupted storage', () => {
-    localStorage.setItem('farmops.session', '{not json');
-    const { auth } = setup();
+  it('signs back in from the refresh cookie on start', () => {
+    localStorage.setItem('farmops.signedin', '1');
+    const { auth, ctrl } = setup();
+    let result: boolean | undefined;
+    auth.restore().subscribe((ok) => (result = ok));
+    ctrl.expectOne('/api/v1/auth/refresh').flush(response());
+    expect(result).toBe(true);
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+
+  it('stays signed out when the refresh cookie is no longer valid', () => {
+    localStorage.setItem('farmops.signedin', '1');
+    const { auth, ctrl } = setup();
+    let result: boolean | undefined;
+    auth.restore().subscribe((ok) => (result = ok));
+    ctrl.expectOne('/api/v1/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(result).toBe(false);
     expect(auth.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('farmops.signedin')).toBeNull();
+  });
+
+  it('knows when a temporary password must be replaced', () => {
+    const { auth, ctrl } = setup();
+    auth.login('a@b.co', 'password1').subscribe();
+    ctrl.expectOne('/api/v1/auth/login').flush({ ...response(), user: { ...response().user, mustChangePassword: true } });
+    expect(auth.mustChangePassword()).toBe(true);
   });
 });
 
 describe('authInterceptor', () => {
   beforeEach(() => localStorage.clear());
 
+  function signedIn() {
+    const ctx = setup();
+    ctx.auth.login('a@b.co', 'password1').subscribe();
+    ctx.ctrl.expectOne('/api/v1/auth/login').flush(response());
+    return ctx;
+  }
+
   it('attaches the bearer token to API calls only', () => {
-    const { auth, http, ctrl } = setup();
-    auth.login('a@b.co', 'password1').subscribe();
-    ctrl.expectOne('/api/v1/auth/login').flush(response());
+    const { http, ctrl } = signedIn();
 
     http.get('/api/v1/farms').subscribe();
     expect(ctrl.expectOne('/api/v1/farms').request.headers.get('Authorization')).toBe('Bearer tok');
@@ -86,21 +115,52 @@ describe('authInterceptor', () => {
     expect(ctrl.expectOne('https://other.example.com/data').request.headers.has('Authorization')).toBe(false);
   });
 
-  it('signs the user out on a 401 from a protected endpoint', () => {
-    const { auth, http, ctrl } = setup();
-    auth.login('a@b.co', 'password1').subscribe();
-    ctrl.expectOne('/api/v1/auth/login').flush(response());
+  it('refreshes the token on a 401 and replays the call once', () => {
+    const { auth, http, ctrl } = signedIn();
+    let body: unknown;
 
-    http.get('/api/v1/farms').subscribe({ error: () => undefined });
+    http.get('/api/v1/farms').subscribe((b) => (body = b));
     ctrl.expectOne('/api/v1/farms').flush({}, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectOne('/api/v1/auth/refresh').flush({ ...response(), accessToken: 'fresh' });
 
+    const retry = ctrl.expectOne('/api/v1/farms');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer fresh');
+    retry.flush([{ id: 'f1' }]);
+
+    expect(body).toEqual([{ id: 'f1' }]);
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+
+  it('shares one refresh between calls that fail together', () => {
+    const { http, ctrl } = signedIn();
+
+    http.get('/api/v1/farms').subscribe();
+    http.get('/api/v1/cycles').subscribe();
+    ctrl.expectOne('/api/v1/farms').flush({}, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectOne('/api/v1/cycles').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    ctrl.expectOne('/api/v1/auth/refresh').flush({ ...response(), accessToken: 'fresh' });
+    ctrl.expectOne('/api/v1/farms').flush([]);
+    ctrl.expectOne('/api/v1/cycles').flush([]);
+  });
+
+  it('signs the user out when the refresh also fails', () => {
+    const { auth, http, ctrl } = signedIn();
+    let failed = false;
+
+    http.get('/api/v1/farms').subscribe({ error: () => (failed = true) });
+    ctrl.expectOne('/api/v1/farms').flush({}, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectOne('/api/v1/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(failed).toBe(true);
     expect(auth.isAuthenticated()).toBe(false);
   });
 
-  it('does not sign out when login itself fails', () => {
+  it('does not try to refresh when login itself fails', () => {
     const { auth, ctrl } = setup();
     auth.login('a@b.co', 'bad').subscribe({ error: () => undefined });
     ctrl.expectOne('/api/v1/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    ctrl.expectNone('/api/v1/auth/refresh');
     expect(auth.isAuthenticated()).toBe(false);
   });
 });

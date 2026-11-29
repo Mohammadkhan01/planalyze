@@ -1,12 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { AuthResponse, User } from './models';
 
-export const SESSION_KEY = 'farmops.session';
+/**
+ * Only a flag is kept in the browser. The access token lives in memory and the refresh token is an HttpOnly cookie
+ * the page cannot read, so a script injected into the page cannot steal a long-lived session.
+ */
+export const SIGNED_IN_HINT = 'farmops.signedin';
 
-interface StoredSession {
+interface Session {
   token: string;
   expiresAtUtc: string;
   user: User;
@@ -17,11 +21,13 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
-  private readonly session = signal<StoredSession | null>(this.restore());
+  private readonly session = signal<Session | null>(null);
+  private inflightRefresh: Observable<boolean> | null = null;
 
   readonly user = computed(() => this.session()?.user ?? null);
   readonly token = computed(() => this.session()?.token ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
+  readonly mustChangePassword = computed(() => this.user()?.mustChangePassword === true);
   readonly role = computed(() => this.user()?.role ?? null);
   readonly canSeeFinance = computed(() => this.role() === 'Owner' || this.role() === 'Manager');
   readonly canManageStructure = this.canSeeFinance;
@@ -37,35 +43,63 @@ export class AuthService {
       .pipe(tap((r) => this.start(r)));
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>('/api/v1/auth/change-password', { currentPassword, newPassword })
+      .pipe(tap((r) => this.start(r)));
+  }
+
+  /** Trades the refresh cookie for a new access token. One call is shared by every request that needs it at once. */
+  refresh(): Observable<boolean> {
+    if (!this.inflightRefresh) {
+      this.inflightRefresh = this.http.post<AuthResponse>('/api/v1/auth/refresh', {}).pipe(
+        tap((r) => this.start(r)),
+        map(() => true),
+        catchError(() => {
+          this.clear();
+          return of(false);
+        }),
+        finalize(() => (this.inflightRefresh = null)),
+        shareReplay(1),
+      );
+    }
+    return this.inflightRefresh;
+  }
+
+  /** Called once before the first page: signs the person straight back in if their cookie is still good. */
+  restore(): Observable<boolean> {
+    return this.hasHint() ? this.refresh() : of(false);
+  }
+
   logout(redirect = true): void {
-    this.session.set(null);
-    localStorage.removeItem(SESSION_KEY);
+    if (this.session()) this.http.post('/api/v1/auth/logout', {}).pipe(catchError(() => of(null))).subscribe();
+    this.clear();
     if (redirect) void this.router.navigate(['/login']);
   }
 
-  private start(response: AuthResponse): void {
-    const session: StoredSession = {
-      token: response.accessToken,
-      expiresAtUtc: response.expiresAtUtc,
-      user: response.user,
-    };
-    this.session.set(session);
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  private clear(): void {
+    this.session.set(null);
+    try {
+      localStorage.removeItem(SIGNED_IN_HINT);
+    } catch {
+      /* storage can be unavailable in private mode */
+    }
   }
 
-  private restore(): StoredSession | null {
+  private start(response: AuthResponse): void {
+    this.session.set({ token: response.accessToken, expiresAtUtc: response.expiresAtUtc, user: response.user });
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const session = JSON.parse(raw) as StoredSession;
-      if (!session.token || new Date(session.expiresAtUtc).getTime() <= Date.now()) {
-        localStorage.removeItem(SESSION_KEY);
-        return null;
-      }
-      return session;
+      localStorage.setItem(SIGNED_IN_HINT, '1');
     } catch {
-      localStorage.removeItem(SESSION_KEY);
-      return null;
+      /* the session still works until the page is closed */
+    }
+  }
+
+  private hasHint(): boolean {
+    try {
+      return localStorage.getItem(SIGNED_IN_HINT) === '1';
+    } catch {
+      return false;
     }
   }
 }

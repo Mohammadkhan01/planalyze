@@ -163,6 +163,9 @@ export class FarmApi {
   team(): Observable<TeamMember[]> {
     return this.http.get<TeamMember[]>(`${API}/users`);
   }
+  resetMemberPassword(id: string, temporaryPassword: string): Observable<void> {
+    return this.http.post<void>(`${API}/users/${id}/reset-password`, { temporaryPassword });
+  }
   addMember(body: { email: string; displayName: string; password: string; role: UserRole }): Observable<TeamMember> {
     return this.http.post<TeamMember>(`${API}/users`, body);
   }

@@ -2,9 +2,13 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
-  return auth.isAuthenticated() ? true : inject(Router).createUrlTree(['/login']);
+  const router = inject(Router);
+  if (!auth.isAuthenticated()) return router.createUrlTree(['/login']);
+  // A temporary password from the owner must be replaced before anything else.
+  if (auth.mustChangePassword?.() && !state?.url?.startsWith('/account')) return router.createUrlTree(['/account']);
+  return true;
 };
 
 export const guestGuard: CanActivateFn = () => {

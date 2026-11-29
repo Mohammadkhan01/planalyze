@@ -32,6 +32,7 @@ export interface User {
   role: UserRole;
   tenantId: string;
   tenantName: string;
+  mustChangePassword?: boolean;
 }
 
 export interface AuthResponse {

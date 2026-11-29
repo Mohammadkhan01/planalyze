@@ -29,6 +29,7 @@ export class SetupPage {
   protected readonly team = signal<TeamMember[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly notice = signal<string | null>(null);
   protected readonly unitsLoading = signal(false);
 
   protected readonly farmForm = this.fb.group({
@@ -120,6 +121,16 @@ export class SetupPage {
       this.memberForm.reset({ displayName: '', email: '', password: '', role: value.role });
       this.team.update((t) => [...t, member]);
     });
+  }
+
+  protected resetPassword(member: TeamMember): void {
+    const temp = prompt(this.i18n.t('Type a temporary password for {name} (at least 8 characters). They must change it when they sign in.', { name: member.displayName }));
+    if (temp === null) return;
+    if (temp.length < 8) {
+      this.error.set('The temporary password must be at least 8 characters.');
+      return;
+    }
+    this.run(this.api.resetMemberPassword(member.id, temp), () => this.notice.set(this.i18n.t('Password reset for {name}.', { name: member.displayName })));
   }
 
   protected invalid(form: { controls: Record<string, { invalid: boolean; touched: boolean }> }, name: string): boolean {
