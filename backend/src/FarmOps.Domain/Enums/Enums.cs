@@ -1,0 +1,16 @@
+namespace FarmOps.Domain.Enums;
+
+public enum UserRole { Owner = 0, Manager = 1, Worker = 2 }
+
+public enum UnitType { Pond = 0, Shed = 1, Herd = 2, Plot = 3, Pen = 4 }
+
+public enum EnterpriseType { Fish = 0, Cattle = 1, Goat = 2, Poultry = 3, Vegetable = 4 }
+
+public enum CycleStatus { Active = 0, Closed = 1 }
+
+public enum ExpenseScope { Farm = 0, Enterprise = 1, Unit = 2, Cycle = 3 }
+
+/// <summary>Operating costs enter cycle P&amp;L. Capital and non-farm spending is recorded but excluded from it.</summary>
+public enum ExpenseNature { Operating = 0, Capital = 1, NonFarm = 2 }
+
+public enum AllocationMethod { Equal = 0, HeadCount = 1, Area = 2 }

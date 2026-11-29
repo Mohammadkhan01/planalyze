@@ -1,0 +1,96 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using FarmOps.Application.Abstractions;
+using FarmOps.Application.Features.Ai;
+using FarmOps.Infrastructure.Ai;
+using FarmOps.Infrastructure.Common;
+using FarmOps.Infrastructure.Persistence;
+using FarmOps.Infrastructure.Security;
+
+namespace FarmOps.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string SqlServer = "SqlServer";
+    public const string Sqlite = "Sqlite";
+
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddOptions<JwtOptions>().Bind(config.GetSection(JwtOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<AiOptions>().Bind(config.GetSection(AiOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<ExpenseDraftOptions>().Bind(config.GetSection(AiOptions.SectionName));
+
+        var provider = config["Database:Provider"] ?? SqlServer;
+        var connectionString = config.GetConnectionString("Default")
+                               ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
+
+        services.AddDbContext<AppDbContext>(opt =>
+        {
+            if (provider.Equals(Sqlite, StringComparison.OrdinalIgnoreCase))
+                opt.UseSqlite(connectionString);
+            else
+                opt.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure());
+        });
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+        var timeZone = SystemClock.Resolve(config["App:TimeZone"]);
+        services.AddSingleton<IClock>(new SystemClock(timeZone));
+        services.AddSingleton<IPasswordService, PasswordService>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        services.AddExpenseExtractor();
+        return services;
+    }
+
+    private static IServiceCollection AddExpenseExtractor(this IServiceCollection services)
+    {
+        services.AddSingleton<HeuristicExpenseExtractor>();
+
+        services.AddHttpClient<OpenAiExpenseExtractor>((sp, client) =>
+        {
+            var ai = sp.GetRequiredService<IOptions<AiOptions>>().Value;
+            client.BaseAddress = new Uri(ai.BaseUrl.EndsWith('/') ? ai.BaseUrl : ai.BaseUrl + "/");
+            client.Timeout = TimeSpan.FromSeconds(ai.TimeoutSeconds);
+            if (!string.IsNullOrWhiteSpace(ai.ApiKey))
+                client.DefaultRequestHeaders.Authorization = new("Bearer", ai.ApiKey);
+        });
+
+        services.AddScoped<IExpenseExtractor>(sp =>
+        {
+            var heuristic = sp.GetRequiredService<HeuristicExpenseExtractor>();
+            if (!sp.GetRequiredService<IOptions<AiOptions>>().Value.UseOpenAi)
+                return heuristic;
+
+            return new ResilientExpenseExtractor(
+                sp.GetRequiredService<OpenAiExpenseExtractor>(),
+                heuristic,
+                sp.GetRequiredService<ILogger<ResilientExpenseExtractor>>());
+        });
+
+        return services;
+    }
+
+    public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken ct = default)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        if (db.Database.IsSqlite())
+            await db.Database.EnsureCreatedAsync(ct);
+        else
+            await db.Database.MigrateAsync(ct);
+    }
+
+    public static async Task SeedDemoDataAsync(this IServiceProvider services, CancellationToken ct = default)
+    {
+        using var scope = services.CreateScope();
+        await DemoDataSeeder.SeedAsync(
+            scope.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>(),
+            scope.ServiceProvider.GetRequiredService<IPasswordService>(),
+            scope.ServiceProvider.GetRequiredService<IClock>(),
+            ct);
+    }
+}

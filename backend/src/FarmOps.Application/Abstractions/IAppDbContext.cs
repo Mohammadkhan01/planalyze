@@ -1,0 +1,24 @@
+using Microsoft.EntityFrameworkCore;
+using FarmOps.Domain.Entities;
+
+namespace FarmOps.Application.Abstractions;
+
+/// <summary>
+/// The DbContext is already a repository and unit of work, so use cases depend on this narrow view of it
+/// instead of a generic repository layer. Tenant-owned sets are filtered to the caller's tenant by the implementation.
+/// </summary>
+public interface IAppDbContext
+{
+    DbSet<Tenant> Tenants { get; }
+    DbSet<User> Users { get; }
+    DbSet<Farm> Farms { get; }
+    DbSet<ProductionUnit> Units { get; }
+    DbSet<ProductionCycle> Cycles { get; }
+    DbSet<Expense> Expenses { get; }
+    DbSet<Sale> Sales { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
+
+    /// <summary>True when a row with this id exists in any tenant. Used to detect id collisions without leaking data.</summary>
+    Task<bool> ExistsInAnyTenantAsync<T>(Guid id, CancellationToken ct) where T : class, FarmOps.Domain.Common.ITenantOwned;
+}

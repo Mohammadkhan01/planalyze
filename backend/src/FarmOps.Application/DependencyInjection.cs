@@ -1,0 +1,27 @@
+using Microsoft.Extensions.DependencyInjection;
+using FarmOps.Application.Auth;
+using FarmOps.Application.Features.Ai;
+using FarmOps.Application.Features.Cycles;
+using FarmOps.Application.Features.Expenses;
+using FarmOps.Application.Features.Farms;
+using FarmOps.Application.Features.Reports;
+using FarmOps.Application.Features.Sales;
+using FarmOps.Application.Features.Users;
+
+namespace FarmOps.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IFarmService, FarmService>();
+        services.AddScoped<ICycleService, CycleService>();
+        services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<ISaleService, SaleService>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IAiService, AiService>();
+        return services;
+    }
+}

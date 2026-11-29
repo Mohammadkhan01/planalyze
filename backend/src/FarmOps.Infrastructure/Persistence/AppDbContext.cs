@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using FarmOps.Application.Abstractions;
+using FarmOps.Domain.Common;
+using FarmOps.Domain.Entities;
+
+namespace FarmOps.Infrastructure.Persistence;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser currentUser)
+    : DbContext(options), IAppDbContext
+{
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Farm> Farms => Set<Farm>();
+    public DbSet<ProductionUnit> Units => Set<ProductionUnit>();
+    public DbSet<ProductionCycle> Cycles => Set<ProductionCycle>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<Sale> Sales => Set<Sale>();
+
+    // Evaluated per context instance. With no authenticated user it is Guid.Empty, which matches no row,
+    // so a missing tenant can only ever hide data, never expose it.
+    private Guid CurrentTenantId => currentUser.IsAuthenticated ? currentUser.TenantId : Guid.Empty;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        modelBuilder.Entity<Farm>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductionUnit>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<ProductionCycle>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Expense>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Sale>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EnsureWritesStayInTenant();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnsureWritesStayInTenant();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public Task<bool> ExistsInAnyTenantAsync<T>(Guid id, CancellationToken ct) where T : class, ITenantOwned =>
+        Set<T>().IgnoreQueryFilters().AnyAsync(e => EF.Property<Guid>(e, "Id") == id, ct);
+
+    /// <summary>Defence in depth: a tenant-owned row can only be inserted for the caller's own tenant.</summary>
+    private void EnsureWritesStayInTenant()
+    {
+        var tenantId = CurrentTenantId;
+        foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.TenantId != tenantId)
+                throw new InvalidOperationException("Attempted to write a row for a different tenant.");
+        }
+    }
+}
