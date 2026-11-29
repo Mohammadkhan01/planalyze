@@ -129,6 +129,6 @@ This is a vertical slice, not the whole plan.
 | Offline PWA, sync, SignalR | Not built. Client ids on expenses and sales are the groundwork for safe offline retry |
 | Persisted, month-locked allocations | Computed on read, which is exact and simple; locking can be added when closing the books matters |
 | Inventory, labor, outbox | Not built |
-| Bangla-first UI | UI is English; the AI input and category names support Bangla. i18n is the next step |
+| Bangla-first UI | English and Bangla switch on every page, with Bangla digits and dates. English is still the default and the key text |
 
 Other trade-offs: no refresh tokens, rate limiting is per instance, and `uniqueidentifier` with UUIDv7 does not give sequential clustering on SQL Server.
