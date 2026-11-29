@@ -14,6 +14,16 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, IClock clock
 
     private readonly JwtOptions _options = options.Value;
 
+    public RefreshTokenValue NewRefreshToken()
+    {
+        var raw = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))
+            .Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        return new RefreshTokenValue(raw, HashRefreshToken(raw), clock.UtcNow.AddDays(_options.RefreshDays));
+    }
+
+    public string HashRefreshToken(string raw) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(raw))).ToLowerInvariant();
+
     public AccessToken Create(User user)
     {
         var now = clock.UtcNow;

@@ -15,6 +15,13 @@ public sealed class UsersController(IUserService users) : ControllerBase
     [ProducesResponseType<IReadOnlyList<TeamMemberDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await users.ListAsync(ct));
 
+    /// <summary>Sets a temporary password for a team member. They must choose a new one at next sign-in.</summary>
+    [HttpPost("{id:guid}/reset-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken ct) =>
+        this.ToActionResult(await users.ResetPasswordAsync(id, request, ct));
+
     /// <summary>Adds a Manager or Worker to the owner's business.</summary>
     [HttpPost]
     [ProducesResponseType<TeamMemberDto>(StatusCodes.Status201Created)]

@@ -13,4 +13,6 @@ public sealed class JwtOptions
     [Required, MinLength(32)] public string SigningKey { get; set; } = string.Empty;
 
     [Range(1, 1440)] public int ExpiryMinutes { get; set; } = 60;
+
+    [Range(1, 365)] public int RefreshDays { get; set; } = 30;
 }

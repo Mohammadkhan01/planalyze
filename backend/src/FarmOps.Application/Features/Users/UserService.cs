@@ -13,16 +13,33 @@ public sealed record CreateUserRequest(
     [Required, StringLength(128, MinimumLength = 8)] string Password,
     [EnumDataType(typeof(UserRole))] UserRole Role);
 
+public sealed record ResetPasswordRequest([Required, StringLength(128, MinimumLength = 8)] string TemporaryPassword);
+
 public sealed record TeamMemberDto(Guid Id, string Email, string DisplayName, UserRole Role);
 
 public interface IUserService
 {
     Task<IReadOnlyList<TeamMemberDto>> ListAsync(CancellationToken ct);
     Task<Result<TeamMemberDto>> CreateAsync(CreateUserRequest request, CancellationToken ct);
+    Task<Result> ResetPasswordAsync(Guid userId, ResetPasswordRequest request, CancellationToken ct);
 }
 
-public sealed class UserService(IAppDbContext db, ICurrentUser currentUser, IPasswordService passwords) : IUserService
+public sealed class UserService(IAppDbContext db, ICurrentUser currentUser, IPasswordService passwords, IClock clock) : IUserService
 {
+    /// <summary>The owner hands over a temporary password (there is no email service); the person must change it at next sign-in.</summary>
+    public async Task<Result> ResetPasswordAsync(Guid userId, ResetPasswordRequest request, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.TenantId == currentUser.TenantId, ct);
+        if (user is null) return Result.Failure(Errors.NotFound("Team member not found."));
+        if (user.Id == currentUser.UserId) return Result.Failure(Errors.Rule("Use Change password for your own account."));
+
+        user.SetPassword(passwords.Hash(request.TemporaryPassword), mustChange: true);
+        var now = clock.UtcNow;
+        foreach (var t in await db.RefreshTokens.Where(t => t.UserId == user.Id && t.RevokedAtUtc == null).ToListAsync(ct)) t.Revoke(now);
+        await db.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+
     public async Task<IReadOnlyList<TeamMemberDto>> ListAsync(CancellationToken ct) =>
         await db.Users.AsNoTracking()
             .Where(u => u.TenantId == currentUser.TenantId)

@@ -20,6 +20,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<CollectionEntry> Collections => Set<CollectionEntry>();
     public DbSet<BuyerPayment> BuyerPayments => Set<BuyerPayment>();
     public DbSet<ExpenseAttachment> ExpenseAttachments => Set<ExpenseAttachment>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // Evaluated per context instance. With no authenticated user it is Guid.Empty, which matches no row,
     // so a missing tenant can only ever hide data, never expose it.
