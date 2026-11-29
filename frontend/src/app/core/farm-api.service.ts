@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Cycle, CyclePnl, CreateExpense, DailyOperations, CreateSale, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
-  Farm, FarmPnl, PagedResult, ProductionUnit, Sale, TeamMember, UnitType, UserRole,
+  BuyerBalance, BuyerStatement, CollectionList, CollectionEntry, CollectionSuggestions, CreateCollection,
+  Farm, FarmPnl, PagedResult, ProductionUnit, RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, Sale, TeamMember, UnitType, UserRole,
 } from './models';
 
 const API = '/api/v1';
@@ -94,6 +95,51 @@ export class FarmApi {
 
   dailyOperations(farmId: string, date?: string): Observable<DailyOperations> {
     return this.http.get<DailyOperations>(`${API}/reports/daily-operations`, { params: params({ farmId, date }) });
+  }
+
+  routineTasks(farmId: string): Observable<RoutineTask[]> {
+    return this.http.get<RoutineTask[]>(`${API}/routine/tasks`, { params: params({ farmId }) });
+  }
+  routineDay(farmId: string, date?: string): Observable<RoutineDay> {
+    return this.http.get<RoutineDay>(`${API}/routine/day`, { params: params({ farmId, date }) });
+  }
+  routineHistory(farmId: string, days = 7): Observable<RoutineHistoryPoint[]> {
+    return this.http.get<RoutineHistoryPoint[]>(`${API}/routine/history`, { params: params({ farmId, days }) });
+  }
+  setTaskDone(taskId: string, date: string, done: boolean): Observable<RoutineItem> {
+    return this.http.put<RoutineItem>(`${API}/routine/tasks/${taskId}/completions/${date}`, { done });
+  }
+  addRoutineTask(body: { farmId: string; title: string; start: string; end: string }): Observable<RoutineTask> {
+    return this.http.post<RoutineTask>(`${API}/routine/tasks`, body);
+  }
+  updateRoutineTask(id: string, body: { title: string; start: string; end: string }): Observable<RoutineTask> {
+    return this.http.put<RoutineTask>(`${API}/routine/tasks/${id}`, body);
+  }
+  removeRoutineTask(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/routine/tasks/${id}`);
+  }
+  createStarterRoutine(farmId: string): Observable<RoutineTask[]> {
+    return this.http.post<RoutineTask[]>(`${API}/routine/tasks/starter`, {}, { params: params({ farmId }) });
+  }
+
+  collections(farmId: string, from?: string, to?: string): Observable<CollectionList> {
+    return this.http.get<CollectionList>(`${API}/collections`, { params: params({ farmId, from, to }) });
+  }
+  collectionSuggestions(farmId: string): Observable<CollectionSuggestions> {
+    return this.http.get<CollectionSuggestions>(`${API}/collections/suggestions`, { params: params({ farmId }) });
+  }
+  createCollection(body: CreateCollection): Observable<CollectionEntry> {
+    return this.http.post<CollectionEntry>(`${API}/collections`, body);
+  }
+
+  buyers(farmId: string): Observable<BuyerBalance[]> {
+    return this.http.get<BuyerBalance[]>(`${API}/buyers`, { params: params({ farmId }) });
+  }
+  buyerStatement(farmId: string, buyer: string): Observable<BuyerStatement> {
+    return this.http.get<BuyerStatement>(`${API}/buyers/statement`, { params: params({ farmId, buyer }) });
+  }
+  recordBuyerPayment(body: { id: string; farmId: string; buyer: string; date: string; amount: number; note: string | null }): Observable<unknown> {
+    return this.http.post(`${API}/buyers/payments`, body);
   }
 
   draftExpense(text: string): Observable<ExpenseDraft> {

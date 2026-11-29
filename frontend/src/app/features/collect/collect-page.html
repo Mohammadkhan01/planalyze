@@ -1,0 +1,170 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Collect' | t }}</h1>
+    <p>{{ 'Record eggs, milk and vegetables as they come in, and the money a buyer gives you.' | t }}</p>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    <section class="card panel" aria-labelledby="new-h">
+      <h2 id="new-h">{{ 'What did you collect?' | t }}</h2>
+      <div class="kinds" role="group" [attr.aria-label]="'Kind of produce' | t">
+        @for (k of kinds; track k.kind) {
+          <button type="button" class="kind" [class.on]="kind() === k.kind" [attr.aria-pressed]="kind() === k.kind" (click)="choose(k.kind)">
+            {{ k.label | t }}
+          </button>
+        }
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate class="stack tight">
+        <div class="form-grid">
+          @if (info().named) {
+            <div class="field">
+              <label for="c-name">{{ (kind() === 'Vegetable' ? 'Vegetable name' : 'What is it?') | t }}</label>
+              <input id="c-name" class="input big" formControlName="product" list="veg-names" autocomplete="off"
+                     [placeholder]="(kind() === 'Vegetable' ? 'Tomato, red spinach, brinjal' : 'Name') | t" />
+              @if (kind() === 'Vegetable') {
+                <datalist id="veg-names">
+                  @for (v of suggestions().vegetables; track v) { <option [value]="v"></option> }
+                </datalist>
+              }
+            </div>
+          }
+          <div class="field">
+            <label for="c-qty">{{ (kind() === 'Eggs' ? 'How many eggs' : kind() === 'Milk' ? 'Milk in liters' : 'Quantity') | t }}</label>
+            <div class="qty">
+              <input id="c-qty" type="number" inputmode="decimal" step="any" min="0" class="input big" formControlName="quantity"
+                     [class.invalid]="form.controls.quantity.touched && form.controls.quantity.invalid" />
+              @if (info().unit; as u) {
+                <span class="unit">{{ u | t }}</span>
+              } @else {
+                <input class="input unit-input" formControlName="unit" [attr.aria-label]="'Unit' | t" />
+              }
+            </div>
+          </div>
+          <div class="field"><label for="c-date">{{ 'Date' | t }}</label><input id="c-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+          @if (cycleChoices().length > 0) {
+            <div class="field">
+              <label for="c-cycle">{{ 'From which batch' | t }}</label>
+              <select id="c-cycle" class="input" formControlName="cycleId">
+                <option value="">{{ 'Not linked' | t }}</option>
+                @for (c of cycleChoices(); track c.id) { <option [value]="c.id">{{ c.name }} ({{ c.unitName }})</option> }
+              </select>
+            </div>
+          }
+        </div>
+
+        <label class="check">
+          <input type="checkbox" [checked]="sold()" (change)="sold.set(!sold())" />
+          <span>{{ 'Given to a buyer (bepary)' | t }}</span>
+        </label>
+
+        @if (sold()) {
+          <div class="buyer-box">
+            <div class="form-grid">
+              <div class="field">
+                <label for="c-buyer">{{ 'Buyer name' | t }}</label>
+                <input id="c-buyer" class="input" formControlName="buyer" list="buyer-names" autocomplete="off" />
+                <datalist id="buyer-names">
+                  @for (b of suggestions().buyers; track b.name) { <option [value]="b.name"></option> }
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="c-rate">{{ 'Rate per unit' | t }}</label>
+                <input id="c-rate" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="rate" />
+                @if (rateHint() !== null && form.controls.rate.value !== rateHint()) {
+                  <button type="button" class="link" (click)="useRate()">{{ 'Use last rate {rate}' | t:{ rate: taka(rateHint()) } }}</button>
+                }
+              </div>
+              <div class="field">
+                <label for="c-recv">{{ 'Money received now' | t }}</label>
+                <input id="c-recv" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="received" />
+                <span class="hint">{{ 'Leave 0 if the buyer has not paid yet.' | t }}</span>
+              </div>
+            </div>
+            <div class="sum" aria-live="polite">
+              <span>{{ 'Amount' | t }} <strong>{{ taka(summary().amount) }}</strong></span>
+              <span>{{ 'Received' | t }} <strong class="pos">{{ taka(summary().received) }}</strong></span>
+              <span>{{ 'Still due' | t }} <strong [class.neg]="summary().due > 0">{{ taka(summary().due) }}</strong></span>
+            </div>
+          </div>
+        }
+
+        <div class="field">
+          <label for="c-note">{{ 'Note (optional)' | t }}</label>
+          <input id="c-note" class="input" formControlName="note" maxlength="300" />
+        </div>
+
+        <div class="row">
+          <button type="submit" class="btn primary big-btn" [disabled]="saving()">
+            @if (saving()) { <span class="spinner" aria-hidden="true"></span> }
+            {{ 'Save' | t }}
+          </button>
+          <button type="button" class="btn" (click)="openPayment()">{{ 'A buyer paid money' | t }}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card panel" aria-labelledby="list-h">
+      <div class="panel-head">
+        <h2 id="list-h">{{ rangeLabelKey() | t }}</h2>
+        <div class="seg" role="group" [attr.aria-label]="'Period' | t">
+          <button type="button" [class.on]="range() === 'today'" [attr.aria-pressed]="range() === 'today'" (click)="range.set('today')">{{ 'Today' | t }}</button>
+          <button type="button" [class.on]="range() === 'week'" [attr.aria-pressed]="range() === 'week'" (click)="range.set('week')">{{ '7 days' | t }}</button>
+        </div>
+      </div>
+
+      @if (loading() && !list()) {
+        <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+      } @else if (list(); as l) {
+        @if (l.items.length === 0) {
+          <div class="empty"><strong>{{ 'Nothing recorded yet' | t }}</strong><span>{{ 'Entries you save above appear here.' | t }}</span></div>
+        } @else {
+          <div class="totals">
+            @for (t of l.totals; track t.product + t.unit) {
+              <span class="chip-total"><strong>{{ plain(t.quantity) }}</strong> {{ t.unit | t }} · {{ t.product | t }}</span>
+            }
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Date' | t }}</th><th>{{ 'Item' | t }}</th><th class="num">{{ 'Quantity' | t }}</th><th>{{ 'Recorded by' | t }}</th>
+                  <th>{{ 'Buyer' | t }}</th>
+                  @if (showMoney()) { <th class="num">{{ 'Amount' | t }}</th><th class="num">{{ 'Received' | t }}</th><th class="num">{{ 'Still due' | t }}</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of l.items; track e.id) {
+                  <tr>
+                    <td>{{ niceDate(e.date) }}</td>
+                    <td>{{ kindLabel(e) | t }} @if (e.cycleName) { <span class="muted small">· {{ e.cycleName }}</span> }</td>
+                    <td class="num">{{ plain(e.quantity) }} {{ e.unit | t }}</td>
+                    <td>{{ e.recordedBy }}</td>
+                    <td>{{ e.buyer ?? '-' }}</td>
+                    @if (showMoney()) {
+                      <td class="num">{{ e.amount === null ? '-' : taka(e.amount) }}</td>
+                      <td class="num">{{ e.received === null ? '-' : taka(e.received) }}</td>
+                      <td class="num" [class.neg]="(e.due ?? 0) > 0">{{ e.due === null ? '-' : taka(e.due) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+  </div>
+}
+
+<app-payment-dialog [farmId]="farm.selected()?.id" [buyers]="buyerNames()" (saved)="onPaymentSaved($event)" />

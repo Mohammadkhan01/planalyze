@@ -1,0 +1,95 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Buyers' | t }}</h1>
+    <p>{{ 'Who owes you money, and every payment they have made.' | t }}</p>
+  </div>
+  <button type="button" class="btn primary" (click)="pay()">{{ 'A buyer paid money' | t }}</button>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (rows(); as list) {
+      <div class="stat-row">
+        <div class="stat card"><span class="label">{{ 'Total owed to you' | t }}</span><span class="value" [class.neg]="totalDue() > 0">{{ taka(totalDue()) }}</span></div>
+        <div class="stat card"><span class="label">{{ 'Buyers' | t }}</span><span class="value">{{ plain(list.length) }}</span></div>
+      </div>
+
+      @if (list.length === 0) {
+        <div class="card empty">
+          <strong>{{ 'No buyers yet' | t }}</strong>
+          <span>{{ 'When you record produce given to a buyer on the Collect page, they appear here.' | t }}</span>
+        </div>
+      } @else {
+        <section class="card panel">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Buyer' | t }}</th><th class="num">{{ 'Total sold' | t }}</th><th class="num">{{ 'Paid at sale' | t }}</th>
+                  <th class="num">{{ 'Paid later' | t }}</th><th class="num">{{ 'Still due' | t }}</th><th>{{ 'Last deal' | t }}</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of list; track b.name) {
+                  <tr>
+                    <td><strong>{{ b.name }}</strong></td>
+                    <td class="num">{{ taka(b.totalSold) }}</td>
+                    <td class="num">{{ taka(b.paidAtSale) }}</td>
+                    <td class="num">{{ taka(b.paidLater) }}</td>
+                    <td class="num" [class.neg]="b.due > 0"><strong>{{ taka(b.due) }}</strong></td>
+                    <td>{{ niceDate(b.lastDealDate) }}</td>
+                    <td class="actions">
+                      <button type="button" class="btn small" (click)="openStatement(b)">{{ 'Statement' | t }}</button>
+                      <button type="button" class="btn small primary" (click)="pay(b.name)">{{ 'Record payment' | t }}</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<app-payment-dialog [farmId]="farm.selected()?.id" [buyers]="names()" (saved)="onSaved($event)" />
+
+<dialog #statementDialog class="modal wide" aria-labelledby="st-h">
+  <div class="modal-body">
+    <h2 id="st-h">{{ 'Statement' | t }}@if (loadedStatement(); as s) { : {{ s.name }} }</h2>
+    @if (statement() === 'loading') {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+    @if (loadedStatement(); as s) {
+      <p>{{ 'Still due' | t }}: <strong [class.neg]="s.due > 0">{{ taka(s.due) }}</strong></p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>{{ 'Date' | t }}</th><th>{{ 'What' | t }}</th><th class="num">{{ 'Amount' | t }}</th><th class="num">{{ 'Paid' | t }}</th><th class="num">{{ 'Due after' | t }}</th></tr></thead>
+          <tbody>
+            @for (l of s.lines; track $index) {
+              <tr>
+                <td>{{ niceDate(l.date) }}</td>
+                <td>{{ l.description }}</td>
+                <td class="num">{{ l.kind === 'Sale' ? taka(l.amount) : '-' }}</td>
+                <td class="num">{{ l.paid > 0 ? taka(l.paid) : '-' }}</td>
+                <td class="num">{{ taka(l.dueAfter) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="modal-actions"><button type="button" class="btn" (click)="statementDialog.close()">{{ 'Close' | t }}</button></div>
+  </div>
+</dialog>

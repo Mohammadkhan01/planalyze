@@ -49,6 +49,13 @@ projected profit  = projected revenue - projected cost
 - Costs that are bought in lumps distort a run rate. Recording a purchase with the period it covers (for example three weeks of feed) spreads it across those days and keeps the figure steady.
 - A cycle past its expected end stops accruing projected cost and is flagged so it gets closed or re-forecast.
 
+## Daily routine, collections and buyer balances
+
+- **Routine**: `RoutineTask` is the template (title, time slot, active flag). `RoutineCompletion` records one tick per task per farm-local day, enforced by a unique index on (tenant, task, date), so double taps and concurrent ticks are idempotent. Ticking is limited to today and yesterday so history cannot be rewritten. Retiring a task keeps its past ticks.
+- **Collections**: `CollectionEntry` is a production log (eggs, milk, vegetables, other) and carries no money of its own. When the produce is handed to a buyer, the same request creates a `Sale` that reuses the entry id, so a retry cannot double count and the revenue lands in the cycle's profit and loss. Workers can create entries, but money fields in the response are null for them.
+- **Partial payments**: a `Sale` stores what was paid at the time. Money paid on a later day is a `BuyerPayment`. A buyer's balance is the sum of (sale amount - paid at sale) minus the sum of later payments, matched on the buyer name ignoring case. Later payments are cash movements only and never change profit, because the revenue was already counted when the sale was recorded.
+- **Visibility**: any role can tick routine jobs, record collections and record a payment. Balances, statements and routine history are finance-only (Owner, Manager).
+
 ## Multi-tenancy and access control
 
 - Every business is a `Tenant`. Farm, unit, cycle, expense and sale rows carry a `TenantId` taken from the JWT, never from the request body.

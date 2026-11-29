@@ -38,6 +38,21 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/setup/setup-page').then((m) => m.SetupPage),
   },
+  {
+    path: 'routine',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/routine/routine-page').then((m) => m.RoutinePage),
+  },
+  {
+    path: 'collect',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/collect/collect-page').then((m) => m.CollectPage),
+  },
+  {
+    path: 'buyers',
+    canActivate: [authGuard, financeGuard],
+    loadComponent: () => import('./features/buyers/buyers-page').then((m) => m.BuyersPage),
+  },
   { path: 'cycles', redirectTo: 'activity' },
   { path: '**', redirectTo: '' },
 ];

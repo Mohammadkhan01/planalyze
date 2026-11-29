@@ -1,0 +1,125 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Daily routine' | t }}</h1>
+    <p>{{ longDate(dateIso()) }}</p>
+  </div>
+  <div class="seg" role="group" [attr.aria-label]="'Day' | t">
+    <button type="button" [class.on]="which() === 'today'" [attr.aria-pressed]="which() === 'today'" (click)="choose('today')">{{ 'Today' | t }}</button>
+    <button type="button" [class.on]="which() === 'yesterday'" [attr.aria-pressed]="which() === 'yesterday'" (click)="choose('yesterday')">{{ 'Yesterday' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (loading() && !day()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+
+    @if (day(); as d) {
+      @if (d.total === 0) {
+        <div class="card empty">
+          <strong>{{ 'No routine set up yet' | t }}</strong>
+          @if (auth.canSeeFinance()) {
+            <span>{{ 'Add the jobs that happen every day, with their times. Workers tick them off here.' | t }}</span>
+            <button type="button" class="btn primary" [disabled]="saving()" (click)="createStarter()">{{ 'Use a starter routine' | t }}</button>
+          } @else {
+            <span>{{ 'Ask your manager to set up the daily routine.' | t }}</span>
+          }
+        </div>
+      } @else {
+        <section class="card progress" aria-live="polite">
+          <div class="progress-text">
+            <strong>{{ '{done} of {total} done' | t:{ done: d.done, total: d.total } }}</strong>
+            <span class="muted">{{ plain(percent()) }}%</span>
+          </div>
+          <div class="bar" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="percent()"></span>
+          </div>
+          @if (d.done === d.total) { <span class="all-done">{{ 'All done. Well done!' | t }}</span> }
+        </section>
+
+        <ul class="tasks" role="list">
+          @for (i of d.items; track i.taskId) {
+            <li>
+              <button type="button" class="task" [class.done]="i.done" [class.now]="currentTaskId() === i.taskId"
+                      role="checkbox" [attr.aria-checked]="i.done" [disabled]="busyTask() === i.taskId" (click)="toggle(i)">
+                <span class="box" aria-hidden="true">
+                  @if (i.done) { <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg> }
+                </span>
+                <span class="body">
+                  <span class="time">{{ digits(i.start) }} – {{ digits(i.end) }}
+                    @if (currentTaskId() === i.taskId) { <span class="badge accent">{{ 'Now' | t }}</span> }
+                  </span>
+                  <span class="title">{{ i.title }}</span>
+                  @if (i.done && i.doneBy) {
+                    <span class="by">{{ 'Done by {name} at {time}' | t:{ name: i.doneBy, time: timeOfDay(i.doneAtUtc) } }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    @if (auth.canSeeFinance() && day()) {
+      <section class="card panel" aria-labelledby="hist-h">
+        <h2 id="hist-h">{{ 'Last 7 days' | t }}</h2>
+        @if (history().length > 0) {
+          <div class="hist" role="img" [attr.aria-label]="'Share of routine tasks done on each of the last 7 days' | t">
+            @for (p of history(); track p.date) {
+              <div class="hcol">
+                <span class="hval">{{ plain(barHeight(p)) }}%</span>
+                <div class="htrack"><span [style.height.%]="barHeight(p)"></span></div>
+                <span class="hday">{{ digits(p.date.slice(8, 10)) }}</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="card panel" aria-labelledby="manage-h">
+        <div class="panel-head">
+          <h2 id="manage-h">{{ 'Edit the routine' | t }}</h2>
+          <button type="button" class="btn small" [attr.aria-expanded]="manageOpen()" (click)="manageOpen.set(!manageOpen())">
+            {{ (manageOpen() ? 'Hide' : 'Show') | t }}
+          </button>
+        </div>
+        @if (manageOpen()) {
+          <form class="task-form" [formGroup]="taskForm" (ngSubmit)="saveTask()" novalidate>
+            <div class="field grow">
+              <label for="t-title">{{ (editing() ? 'Edit task' : 'New task') | t }}</label>
+              <input id="t-title" class="input" formControlName="title" [placeholder]="'Clean the sheds' | t" [class.invalid]="taskForm.controls.title.touched && taskForm.controls.title.invalid" />
+            </div>
+            <div class="field"><label for="t-start">{{ 'From' | t }}</label><input id="t-start" type="time" class="input" formControlName="start" /></div>
+            <div class="field"><label for="t-end">{{ 'To' | t }}</label><input id="t-end" type="time" class="input" formControlName="end" /></div>
+            <div class="row">
+              <button type="submit" class="btn primary" [disabled]="saving()">{{ (editing() ? 'Save task' : 'Add task') | t }}</button>
+              @if (editing()) { <button type="button" class="btn" (click)="cancelEdit()">{{ 'Cancel' | t }}</button> }
+            </div>
+          </form>
+
+          @if (tasks().length > 0) {
+            <ul class="edit-list">
+              @for (t of tasks(); track t.id) {
+                <li>
+                  <span class="time">{{ digits(t.start) }} – {{ digits(t.end) }}</span>
+                  <span class="grow">{{ t.title }}</span>
+                  <button type="button" class="btn small" (click)="startEdit(t)">{{ 'Edit' | t }}</button>
+                  <button type="button" class="btn small danger" (click)="remove(t)">{{ 'Remove' | t }}</button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </section>
+    }
+  </div>
+}

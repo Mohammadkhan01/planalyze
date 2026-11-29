@@ -1,0 +1,25 @@
+.stack.tight { gap: 14px; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.kind { padding: 16px 10px; min-height: 60px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: inherit;
+  font: inherit; font-size: 17px; font-weight: 650; cursor: pointer;
+  &.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  &:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; } }
+
+.input.big { font-size: 20px; padding: 12px 14px; }
+.qty { display: flex; gap: 10px; align-items: center; .input { flex: 1; min-width: 0; } }
+.unit { font-weight: 600; color: var(--muted); min-width: 40px; }
+.unit-input { max-width: 110px; flex: none !important; }
+
+.check { display: flex; gap: 12px; align-items: center; font-weight: 600; font-size: 16px; cursor: pointer; padding: 6px 0;
+  input { width: 22px; height: 22px; accent-color: var(--accent); } }
+
+.buyer-box { border: 1px dashed var(--border); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; background: var(--surface-2); }
+.sum { display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: 15px; strong { font-variant-numeric: tabular-nums; margin-left: 4px; } }
+.link { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0; font: inherit; font-size: 12px; text-align: left; text-decoration: underline; }
+.big-btn { min-height: 48px; padding: 0 28px; font-size: 16px; }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--surface);
+  button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600; color: var(--muted);
+    &.on { background: var(--accent); color: #fff; } } }
+.totals { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip-total { padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-variant-numeric: tabular-nums; }

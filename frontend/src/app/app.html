@@ -45,6 +45,8 @@
       }
 
       <p class="heading">{{ 'Farm' | t }}</p>
+      <a class="item" routerLink="/routine" routerLinkActive="active">{{ 'Daily routine' | t }}</a>
+      <a class="item" routerLink="/collect" routerLinkActive="active">{{ 'Collect' | t }}</a>
       <button type="button" class="item parent" [class.has-active]="inActivities() && !activitiesOpen()" [attr.aria-expanded]="activitiesOpen()" (click)="activitiesOpen.set(!activitiesOpen())">
         <span>{{ 'Activities' | t }}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" [class.flip]="activitiesOpen()"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" /></svg>
@@ -67,6 +69,7 @@
       @if (auth.canSeeFinance()) {
         <p class="heading">{{ 'Money' | t }}</p>
         <a class="item" routerLink="/expenses" routerLinkActive="active">{{ 'Expenses' | t }}</a>
+        <a class="item" routerLink="/buyers" routerLinkActive="active">{{ 'Buyers' | t }}</a>
       }
 
       <p class="heading">{{ 'Manage' | t }}</p>

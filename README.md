@@ -8,6 +8,9 @@ ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone compo
 
 - **Set up**: create farms, add production units (pond, shed, herd, plot, pen) and invite a Manager or Worker.
 - **Work by activity**: the menu has an Activities section with Cattle, Goats, Poultry, Fish and Vegetables. Each page lists its running cycles with spent, earned, profit so far and projected profit, and lets you start a cycle, record a sale, add an expense, set a forecast or close the cycle.
+- **Daily routine for workers**: a checklist of the day's jobs with times (for example 6-8 clean the sheds, 8-9 cut grass, 10-12 prune vegetables and trees). Workers tick a job when it is done and see who did it and when. Today and yesterday can be ticked. Owners and Managers edit the routine, start from a ready-made one, and see the last 7 days of completion.
+- **Collect**: a simple form for eggs (count), milk (liters), vegetables (with a name picked from earlier entries) or anything else. If the produce goes to a buyer (bepary), enter the buyer, rate and money received now. That creates the sale under the right cycle, so profit stays right. Workers can fill it in but never see money totals.
+- **Buyers**: who still owes money, what they paid at sale and later, and a statement per buyer. When a buyer pays part of the bill on a later day, record it from Collect or Buyers.
 - **Daily operations**: today's running cost against the 14-day average, a 14-day cost and sales chart, month-to-date profit, and a status for every running cycle (on track, thin margin, loss risk, or no forecast).
 - **Record expenses once**: pick who benefits (whole farm, one enterprise, one unit, or one cycle) and optionally a period, such as a monthly electricity bill.
 - **See profit**: a dashboard with charts (profit and loss by cycle, spending by category, and a projection of when the running cycles reach profit), with profit and cost for each activity separately, a cycle P&L (revenue, direct cost, shared cost, margin, cost per head, cost by category) and a farm P&L with idle overhead. "How was this split?" explains any expense line by line.
@@ -110,6 +113,14 @@ All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` 
 | GET | `/expenses/{id}/allocation` | Owner, Manager | How the expense was split |
 | GET | `/expense-categories` | any | Categories in English and Bangla |
 | GET / POST | `/sales` | Owner, Manager | Sales |
+| GET / POST / PUT / DELETE | `/routine/tasks` | read: any, write: Owner, Manager | Daily routine jobs; `POST /routine/tasks/starter` adds a ready-made routine |
+| GET | `/routine/day?farmId=&date=` | any | The day's checklist with done status |
+| PUT | `/routine/tasks/{id}/completions/{date}` | any | Tick or untick a job (today or yesterday only) |
+| GET | `/routine/history?farmId=&days=` | Owner, Manager | Completion per day |
+| GET / POST | `/collections` | any (money fields hidden from Workers) | Eggs, milk, vegetables; an optional buyer creates a sale |
+| GET | `/collections/suggestions?farmId=` | any | Buyer names, last rates and vegetable names |
+| GET | `/buyers`, `/buyers/statement` | Owner, Manager | Balance owed per buyer and a statement |
+| POST | `/buyers/payments` | any | Record money a buyer paid later |
 | GET | `/reports/farm-pnl?farmId=&from=&to=` | Owner, Manager | Farm profit, idle overhead, cost by category |
 | GET | `/reports/daily-operations?farmId=&date=` | Owner, Manager | Day's running cost, 14-day series, projected profit per running cycle |
 | POST | `/ai/expense-draft` | Owner, Manager | Draft an expense from a sentence (not saved, rate limited) |

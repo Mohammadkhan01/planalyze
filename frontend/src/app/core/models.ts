@@ -292,3 +292,105 @@ export interface DailyOperations {
   last14Days: DailyPoint[];
   cycles: CycleOutlook[];
 }
+
+export interface RoutineTask {
+  id: string;
+  farmId: string;
+  title: string;
+  start: string;
+  end: string;
+}
+
+export interface RoutineItem {
+  taskId: string;
+  title: string;
+  start: string;
+  end: string;
+  done: boolean;
+  doneBy: string | null;
+  doneAtUtc: string | null;
+}
+
+export interface RoutineDay {
+  date: string;
+  total: number;
+  done: number;
+  items: RoutineItem[];
+}
+
+export interface RoutineHistoryPoint {
+  date: string;
+  total: number;
+  done: number;
+}
+
+export type CollectionKind = 'Eggs' | 'Milk' | 'Vegetable' | 'Other';
+
+export interface CollectionEntry {
+  id: string;
+  farmId: string;
+  cycleId: string | null;
+  cycleName: string | null;
+  date: string;
+  kind: CollectionKind;
+  product: string;
+  quantity: number;
+  unit: string;
+  note: string | null;
+  recordedBy: string;
+  buyer: string | null;
+  rate: number | null;
+  amount: number | null;
+  received: number | null;
+  due: number | null;
+}
+
+export interface CollectionList {
+  items: CollectionEntry[];
+  totals: { product: string; unit: string; quantity: number }[];
+}
+
+export interface CreateCollection {
+  id: string;
+  farmId: string;
+  cycleId: string | null;
+  date: string;
+  kind: CollectionKind;
+  product: string | null;
+  quantity: number;
+  unit: string | null;
+  note: string | null;
+  buyer: string | null;
+  rate: number | null;
+  amountReceived: number | null;
+}
+
+export interface CollectionSuggestions {
+  buyers: { name: string; rates: { product: string; rate: number }[] }[];
+  vegetables: string[];
+}
+
+export interface BuyerBalance {
+  name: string;
+  deals: number;
+  totalSold: number;
+  paidAtSale: number;
+  paidLater: number;
+  due: number;
+  lastDealDate: string;
+}
+
+export interface StatementLine {
+  date: string;
+  kind: 'Sale' | 'Payment';
+  description: string;
+  amount: number;
+  paid: number;
+  dueAfter: number;
+}
+
+export interface BuyerStatement {
+  name: string;
+  due: number;
+  lines: StatementLine[];
+}

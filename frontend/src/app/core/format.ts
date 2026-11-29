@@ -30,6 +30,18 @@ export function compact(value: number): string {
   return `${value < 0 ? '-' : ''}৳${out}`;
 }
 
+/** Replaces the digits in a text such as a 06:30 time so they follow the chosen language. */
+export function digits(text: string): string {
+  return text.replace(/\d/g, (d) => numberFormats[lang].format(Number(d)));
+}
+
+/** Local clock time of a UTC timestamp, e.g. 6:42 am or ৬:৪২ AM. */
+export function timeOfDay(iso: string | null | undefined): string {
+  if (!iso) return '-';
+  const utc = /[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`;
+  return new Intl.DateTimeFormat(locales[lang], { hour: 'numeric', minute: '2-digit' }).format(new Date(utc));
+}
+
 export function plain(value: number | null | undefined): string {
   return value === null || value === undefined ? '-' : numberFormats[lang].format(value);
 }

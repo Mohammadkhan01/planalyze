@@ -15,5 +15,5 @@ export const guestGuard: CanActivateFn = () => {
 /** Workers cannot see money. The API enforces this too; the guard only avoids a dead-end page. */
 export const financeGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.canSeeFinance() ? true : inject(Router).createUrlTree(['/activity']);
+  return auth.canSeeFinance() ? true : inject(Router).createUrlTree(['/routine']);
 };
