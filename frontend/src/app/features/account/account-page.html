@@ -33,4 +33,38 @@
       <div class="row"><button type="submit" class="btn primary" [disabled]="busy()">{{ 'Change password' | t }}</button></div>
     </form>
   </section>
+
+  <section class="card panel" aria-labelledby="al-h">
+    <h2 id="al-h">{{ 'Alerts on your phone' | t }}</h2>
+    <p class="muted">{{ 'Get one short message each morning with what needs attention, so you do not have to open the app.' | t }}</p>
+    @if (alertError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    @if (alertNotice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (alerts(); as s) {
+      @if (!s.providerReady) {
+        <div class="alert info" role="status">{{ 'Phone messages are not switched on for this farm yet. Ask whoever runs the server to connect an SMS or WhatsApp provider. Your settings are kept until then.' | t }}</div>
+      }
+      <app-alert-settings-form [phone]="s.phone" [channel]="s.channel" [language]="s.language" [busy]="alertBusy()" idPrefix="me" (saved)="saveAlerts($event)" />
+      @if (s.providerReady && s.channel !== 'None' && s.phone) {
+        <div class="row"><button type="button" class="btn" [disabled]="alertBusy()" (click)="sendTest()">{{ 'Send me a test message' | t }}</button></div>
+      }
+      @if (s.recent.length > 0) {
+        <h3>{{ 'Recent messages' | t }}</h3>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>{{ 'Date' | t }}</th><th>{{ 'Sent by' | t }}</th><th>{{ 'Status' | t }}</th><th class="num">{{ 'Alerts' | t }}</th></tr></thead>
+            <tbody>
+              @for (h of s.recent; track $index) {
+                <tr>
+                  <td>{{ niceDate(h.date) }}</td>
+                  <td>{{ h.channel === 'Sms' ? ('SMS' | t) : ('WhatsApp' | t) }}</td>
+                  <td>{{ h.status | t }}@if (h.detail) { <span class="muted small"> · {{ h.detail }}</span> }</td>
+                  <td class="num">{{ h.alertCount }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
 </div>

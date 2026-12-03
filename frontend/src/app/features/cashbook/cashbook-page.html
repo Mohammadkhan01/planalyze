@@ -1,0 +1,178 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Cash and bank book' | t }}</h1>
+    <p>{{ 'Where your money is. Sales, expenses and payments appear here by themselves. Add what the app cannot know, such as money you put in or took out.' | t }}</p>
+  </div>
+  <div class="row">
+    <button type="button" class="btn" (click)="openAccount(null)">{{ 'Add a bank or wallet' | t }}</button>
+    <button type="button" class="btn primary" (click)="openEntry()">{{ 'Add money in or out' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (book(); as b) {
+      <section aria-labelledby="cb-acc">
+        <h2 id="cb-acc" class="visually-hidden">{{ 'Accounts' | t }}</h2>
+        <div class="accounts">
+          <button type="button" class="account" [class.on]="accountId() === null" [attr.aria-pressed]="accountId() === null" (click)="accountId.set(null)">
+            <span class="name">{{ 'All accounts' | t }}</span>
+            <span class="kind">{{ 'Everything together' | t }}</span>
+            <span class="amount" [class.neg]="total() < 0">{{ taka(total()) }}</span>
+          </button>
+          @for (a of b.accounts; track a.id) {
+            <div class="account" [class.on]="accountId() === a.id">
+              <button type="button" class="pick" [attr.aria-pressed]="accountId() === a.id" (click)="accountId.set(a.id)">
+                <span class="name">{{ accountLabel(a) }}</span>
+                <span class="kind">{{ kindLabel(a.kind) | t }}</span>
+                <span class="amount" [class.neg]="a.balance < 0">{{ taka(a.balance) }}</span>
+              </button>
+              <div class="account-tools">
+                <button type="button" class="btn small" (click)="openAccount(a)">{{ a.isDefault ? ('Set opening cash' | t) : ('Edit' | t) }}</button>
+                @if (!a.isDefault) { <button type="button" class="btn small" (click)="closeAccount(a)">{{ 'Close' | t }}</button> }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-head">
+          <h2>{{ 'Money in and out' | t }}</h2>
+          <div class="seg" role="group" [attr.aria-label]="'Period' | t">
+            <button type="button" [class.on]="period() === '30'" (click)="period.set('30')">{{ 'Last 30 days' | t }}</button>
+            <button type="button" [class.on]="period() === 'month'" (click)="period.set('month')">{{ 'This month' | t }}</button>
+            <button type="button" [class.on]="period() === '90'" (click)="period.set('90')">{{ 'Last 90 days' | t }}</button>
+            <button type="button" [class.on]="period() === 'custom'" (click)="period.set('custom')">{{ 'Choose dates' | t }}</button>
+          </div>
+        </div>
+        @if (period() === 'custom') {
+          <div class="range">
+            <div class="field"><label for="cb-from">{{ 'From' | t }}</label><input id="cb-from" type="date" class="input" [value]="custom().from" [max]="today()" (change)="setCustom('from', $any($event.target).value)" /></div>
+            <div class="field"><label for="cb-to">{{ 'To' | t }}</label><input id="cb-to" type="date" class="input" [value]="custom().to" [max]="today()" (change)="setCustom('to', $any($event.target).value)" /></div>
+          </div>
+        }
+
+        <div class="stat-row">
+          <div class="stat card"><span class="label">{{ 'Balance at the start' | t }}</span><span class="value">{{ taka(b.openingBalance) }}</span><span class="hint">{{ niceDate(b.from) }}</span></div>
+          <div class="stat card"><span class="label">{{ 'Money in' | t }}</span><span class="value pos">{{ taka(b.totalIn) }}</span></div>
+          <div class="stat card"><span class="label">{{ 'Money out' | t }}</span><span class="value neg">{{ taka(b.totalOut) }}</span></div>
+          <div class="stat card"><span class="label">{{ 'Balance at the end' | t }}<app-help-tip text="What you should have in the chosen accounts on the last day, if every sale, expense and payment has been recorded." /></span><span class="value" [class.neg]="b.closingBalance < 0">{{ taka(b.closingBalance) }}</span><span class="hint">{{ niceDate(b.to) }}</span></div>
+        </div>
+
+        @if (b.lines.length === 0) {
+          <div class="empty">
+            <strong>{{ 'Nothing in this period' | t }}</strong>
+            <span>{{ 'Sales paid on the day, buyer and supplier payments, expenses and wages will appear here once you record them.' | t }}</span>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Date' | t }}</th><th>{{ 'What' | t }}</th>
+                  @if (showAccountColumn()) { <th class="hide-sm">{{ 'Account' | t }}</th> }
+                  <th class="num">{{ 'In' | t }}</th><th class="num">{{ 'Out' | t }}</th><th class="num">{{ 'Balance' | t }}</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of b.lines; track $index) {
+                  <tr [class.opening]="l.kind === 'Opening balance'">
+                    <td>{{ niceDate(l.date) }}</td>
+                    <td>{{ l.kind | t }}@if (l.description) { <span class="muted"> · {{ l.description }}</span> }</td>
+                    @if (showAccountColumn()) { <td class="hide-sm">{{ l.accountName }}</td> }
+                    <td class="num pos">{{ l.moneyIn > 0 ? taka(l.moneyIn) : '' }}</td>
+                    <td class="num neg">{{ l.moneyOut > 0 ? taka(l.moneyOut) : '' }}</td>
+                    <td class="num" [class.neg]="l.balance < 0">{{ taka(l.balance) }}</td>
+                    <td class="num">@if (l.canDelete && l.entryId) { <button type="button" class="btn small ghost" (click)="deleteLine(l.entryId)">{{ 'Delete' | t }}</button> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<dialog #entryDialog class="modal" aria-labelledby="ce-h">
+  <form class="modal-body" [formGroup]="entryForm" (ngSubmit)="saveEntry()" novalidate>
+    <h2 id="ce-h">{{ 'Add money in or out' | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="ce-kind">{{ 'What happened' | t }}</label>
+        <select id="ce-kind" class="input" formControlName="kind">
+          @for (k of entryKinds; track k.value) { <option [value]="k.value">{{ k.label | t }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label for="ce-acc">{{ entryKind() === 'Transfer' ? ('From' | t) : ('Account' | t) }}</label>
+        <select id="ce-acc" class="input" formControlName="accountId">
+          @for (a of book()?.accounts ?? []; track a.id) { <option [value]="a.id">{{ accountLabel(a) }}</option> }
+        </select>
+      </div>
+      @if (entryKind() === 'Transfer') {
+        <div class="field">
+          <label for="ce-to">{{ 'To' | t }}</label>
+          <select id="ce-to" class="input" formControlName="toAccountId">
+            <option value="">{{ 'Choose...' | t }}</option>
+            @for (a of book()?.accounts ?? []; track a.id) { <option [value]="a.id">{{ accountLabel(a) }}</option> }
+          </select>
+        </div>
+      }
+      <div class="field">
+        <label for="ce-amount">{{ 'Amount' | t }}</label>
+        <input id="ce-amount" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="amount" [class.invalid]="entryForm.controls.amount.touched && entryForm.controls.amount.invalid" />
+      </div>
+      <div class="field"><label for="ce-date">{{ 'Date' | t }}</label><input id="ce-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      <div class="field"><label for="ce-note">{{ 'Note (optional)' | t }}</label><input id="ce-note" class="input" formControlName="note" maxlength="300" /></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #accountDialog class="modal" aria-labelledby="ca-h">
+  <form class="modal-body" [formGroup]="accountForm" (ngSubmit)="saveAccount()" novalidate>
+    <h2 id="ca-h">{{ editing() ? ('Edit account' | t) : ('Add a bank or wallet' | t) }}</h2>
+    @if (editing()?.isDefault) { <p class="muted small">{{ 'Enter the cash you counted, and the day you counted it. Everything recorded from that day is added to it.' | t }}</p> }
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="ca-name">{{ 'Name' | t }}</label>
+        <input id="ca-name" class="input" formControlName="name" maxlength="80" [attr.readonly]="editing()?.isDefault ? '' : null" [class.invalid]="accountForm.controls.name.touched && accountForm.controls.name.invalid" />
+      </div>
+      @if (!editing()) {
+        <div class="field">
+          <label for="ca-kind">{{ 'Type' | t }}</label>
+          <select id="ca-kind" class="input" formControlName="kind">
+            @for (k of accountKinds; track k.value) { <option [value]="k.value">{{ k.label | t }}</option> }
+          </select>
+        </div>
+      }
+      <div class="field">
+        <label for="ca-open">{{ 'Money in it on the starting day' | t }}</label>
+        <input id="ca-open" type="number" inputmode="decimal" step="any" class="input" formControlName="openingBalance" />
+      </div>
+      <div class="field"><label for="ca-date">{{ 'Starting day' | t }}</label><input id="ca-date" type="date" class="input" formControlName="openingDate" [max]="today()" /></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>

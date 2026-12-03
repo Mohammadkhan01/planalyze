@@ -16,6 +16,7 @@ const ACTIONS: Action[] = [
   { link: '/routine', icon: 'check', title: 'Daily routine', hint: 'Tick today\'s jobs' },
   { link: '/collect', icon: 'basket', title: 'Collect', hint: 'Eggs, milk or vegetables' },
   { link: '/livestock', icon: 'paw', title: 'Livestock', hint: 'A birth, a death or a sale' },
+  { link: '/animals/milk', icon: 'milk', title: 'Milk sheet', hint: 'Litres from each cow' },
   { link: '/stock', icon: 'box', title: 'Stock', hint: 'Use or buy feed and medicine' },
   { link: '/expenses', icon: 'receipt', title: 'Expenses', hint: 'Record something you paid', finance: true },
   { link: '/wages', icon: 'wallet', title: 'Wages', hint: 'Attendance and pay', finance: true },

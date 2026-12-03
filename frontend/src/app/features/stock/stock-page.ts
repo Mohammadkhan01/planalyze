@@ -7,7 +7,7 @@ import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { newId, niceDate, plain, taka, today } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
-import { Cycle, STOCK_CATEGORIES, StockItem, StockMovement, StockMovementKind, isQueued } from '../../core/models';
+import { Cycle, MoneyAccount, STOCK_CATEGORIES, StockItem, StockMovement, StockMovementKind, isQueued } from '../../core/models';
 import { OfflineQueue } from '../../core/offline-queue.service';
 import { TPipe } from '../../core/t.pipe';
 
@@ -33,6 +33,7 @@ export class StockPage {
   protected readonly items = signal<StockItem[] | null>(null);
   protected readonly history = signal<StockMovement[]>([]);
   protected readonly cycles = signal<Cycle[]>([]);
+  protected readonly accounts = signal<MoneyAccount[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly notice = signal<(() => string) | null>(null);
@@ -53,6 +54,8 @@ export class StockPage {
     cycleId: [''],
     totalCost: [null as number | null],
     supplier: [''],
+    paidNow: [null as number | null],
+    accountId: [''],
     recordAsExpense: [true],
     note: [''],
   });
@@ -83,7 +86,7 @@ export class StockPage {
   protected openMove(kind: StockMovementKind, itemId = ''): void {
     this.moveId = newId();
     this.formError.set(null);
-    this.moveForm.reset({ itemId, kind, quantity: null, date: today(), cycleId: '', totalCost: null, supplier: '', recordAsExpense: true, note: '' });
+    this.moveForm.reset({ itemId, kind, quantity: null, date: today(), cycleId: '', totalCost: null, supplier: '', paidNow: null, accountId: '', recordAsExpense: true, note: '' });
     this.kind.set(kind);
     this.moveItem.set(itemId);
     this.moveDialog().nativeElement.showModal();
@@ -146,6 +149,11 @@ export class StockPage {
       return;
     }
     const item = this.chosen();
+    const paidNow = v.kind === 'In' && v.totalCost && v.paidNow !== null && v.paidNow < v.totalCost ? v.paidNow : null;
+    if (paidNow !== null && !v.supplier.trim()) {
+      this.formError.set('Write who you bought it from, so we know who you owe.');
+      return;
+    }
     this.saving.set(true);
     this.formError.set(null);
     this.api
@@ -160,6 +168,8 @@ export class StockPage {
         note: v.note.trim() || null,
         supplier: v.kind === 'In' ? v.supplier.trim() || null : null,
         recordAsExpense: v.recordAsExpense,
+        paidNow,
+        accountId: v.kind === 'In' && v.totalCost && v.accountId ? v.accountId : null,
       })
       .subscribe({
         next: (result) => {
@@ -201,5 +211,6 @@ export class StockPage {
     this.api.stockItems(farmId).subscribe({ next: (i) => this.items.set(i), error: (e) => this.error.set(describeError(e)) });
     this.api.stockHistory(farmId, undefined, 30).subscribe({ next: (h) => this.history.set(h) });
     this.api.cycles(farmId).subscribe({ next: (c) => this.cycles.set(c.filter((x) => x.status === 'Active')) });
+    if (this.auth.canSeeFinance()) this.api.accounts(farmId).subscribe({ next: (a) => this.accounts.set(a) });
   }
 }

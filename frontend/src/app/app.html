@@ -42,12 +42,15 @@
         <p class="heading">{{ 'Overview' | t }}</p>
         <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span class="lbl"><app-icon name="dashboard" />{{ 'Dashboard' | t }}</span></a>
         <a class="item" routerLink="/today" routerLinkActive="active"><span class="lbl"><app-icon name="chart" />{{ 'Daily operations' | t }}</span></a>
+        <a class="item" routerLink="/performance" routerLinkActive="active"><span class="lbl"><app-icon name="trend" />{{ 'Batch performance' | t }}</span></a>
+        <a class="item" routerLink="/eid-plan" routerLinkActive="active"><span class="lbl"><app-icon name="calendar" />{{ 'Eid sale planner' | t }}</span></a>
       }
 
       <p class="heading">{{ 'Daily work' | t }}</p>
       <a class="item" routerLink="/routine" routerLinkActive="active"><span class="lbl"><app-icon name="check" />{{ 'Daily routine' | t }}</span></a>
       <a class="item" routerLink="/collect" routerLinkActive="active"><span class="lbl"><app-icon name="basket" />{{ 'Collect' | t }}</span></a>
       <a class="item" routerLink="/livestock" routerLinkActive="active"><span class="lbl"><app-icon name="paw" />{{ 'Livestock' | t }}</span></a>
+      <a class="item" routerLink="/animals" routerLinkActive="active"><span class="lbl"><app-icon name="tag" />{{ 'Animals' | t }}</span></a>
       <a class="item" routerLink="/stock" routerLinkActive="active"><span class="lbl"><app-icon name="box" />{{ 'Stock' | t }}</span></a>
       <button type="button" class="item parent" [class.has-active]="inActivities() && !activitiesOpen()" [attr.aria-expanded]="activitiesOpen()" (click)="activitiesOpen.set(!activitiesOpen())">
         <span class="lbl"><app-icon name="layers" />{{ 'Activities' | t }}</span>
@@ -72,6 +75,8 @@
         <p class="heading">{{ 'Money' | t }}</p>
         <a class="item" routerLink="/expenses" routerLinkActive="active"><span class="lbl"><app-icon name="receipt" />{{ 'Expenses' | t }}</span></a>
         <a class="item" routerLink="/buyers" routerLinkActive="active"><span class="lbl"><app-icon name="people" />{{ 'Buyers' | t }}</span></a>
+        <a class="item" routerLink="/suppliers" routerLinkActive="active"><span class="lbl"><app-icon name="truck" />{{ 'Suppliers' | t }}</span></a>
+        <a class="item" routerLink="/cashbook" routerLinkActive="active"><span class="lbl"><app-icon name="bank" />{{ 'Cash book' | t }}</span></a>
         <a class="item" routerLink="/wages" routerLinkActive="active"><span class="lbl"><app-icon name="wallet" />{{ 'Wages' | t }}</span></a>
       }
 

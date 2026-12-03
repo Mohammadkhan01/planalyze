@@ -1,0 +1,12 @@
+.accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.account { display: grid; gap: 4px; padding: 14px 16px; text-align: left; font: inherit; color: var(--text); cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.account:hover { border-color: var(--accent); }
+.account.on { border-color: var(--accent); background: var(--accent-soft); }
+.account .name { font-weight: 600; }
+.account .kind { color: var(--muted); font-size: 12px; }
+.account .amount { font-size: 22px; font-weight: 720; font-variant-numeric: tabular-nums; }
+.account-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.range { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+tr.opening td { color: var(--muted); font-style: italic; }
+.pick { all: unset; cursor: pointer; display: grid; gap: 4px; }
+.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }

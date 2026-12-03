@@ -1,0 +1,294 @@
+@if (error(); as message) {
+  <div class="alert error" role="alert">{{ message | t }}</div>
+  <p><a routerLink="/animals">{{ 'Back to animals' | t }}</a></p>
+}
+
+@if (animal(); as a) {
+  <div class="page-head">
+    <div>
+      <p><a routerLink="/animals">{{ 'All animals' | t }}</a></p>
+      <h1>{{ a.summary.tag }}@if (a.summary.name) { <span class="muted"> {{ a.summary.name }}</span> }</h1>
+      <div class="chips">
+        <span class="badge accent">{{ a.summary.species | t }}</span>
+        <span class="badge">{{ (a.summary.sex === 'Female' ? 'Female' : 'Male') | t }}</span>
+        @if (a.summary.breed) { <span class="badge">{{ a.summary.breed }}</span> }
+        <span class="badge">{{ purposeLabel(a.summary.purpose) | t }}</span>
+        <span class="badge" [class.good]="a.summary.status === 'Active'" [class.bad]="a.summary.status === 'Dead'">{{ statusLabel(a.summary.status) | t }}</span>
+      </div>
+    </div>
+    <div class="row">
+      @if (active()) {
+        <button type="button" class="btn primary" (click)="open('weight')">{{ 'Record weight' | t }}</button>
+        @if (female()) { <button type="button" class="btn" (click)="open('milk')">{{ 'Record milk' | t }}</button> }
+        <button type="button" class="btn" (click)="open('event')">{{ female() ? ('Breeding or calving' | t) : ('Add a note' | t) }}</button>
+        @if (a.canEdit) { <button type="button" class="btn" (click)="edit()">{{ 'Edit' | t }}</button> }
+        <button type="button" class="btn" (click)="open('exit')">{{ 'Sold or died' | t }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+
+    @if (a.summary.status !== 'Active') {
+      <div class="alert info" role="status">
+        {{ a.summary.status === 'Sold' ? ('This animal was sold' | t) : ('This animal died' | t) }}@if (a.exitDate) { {{ niceDate(a.exitDate) }}}@if (a.exitPrice !== null) { · {{ taka(a.exitPrice) }} }.
+      </div>
+    }
+
+    <div class="tiles">
+      <div class="stat card"><span class="label">{{ 'Age' | t }}</span><span class="value">{{ age() }}</span>@if (a.birthDate) { <span class="hint">{{ niceDate(a.birthDate) }}</span> }</div>
+      <div class="stat card">
+        <span class="label">{{ 'Latest weight' | t }}</span>
+        <span class="value">{{ a.summary.latestKg === null ? '-' : plain(a.summary.latestKg) + ' kg' }}</span>
+        @if (a.summary.latestKgDate) { <span class="hint">{{ niceDate(a.summary.latestKgDate) }}</span> }
+      </div>
+      <div class="stat card"><span class="label">{{ 'Gain per day' | t }}</span><span class="value">{{ a.summary.dailyGainKg === null ? '-' : plain(a.summary.dailyGainKg) + ' kg' }}</span><span class="hint">{{ 'Needs two weighings a week apart' | t }}</span></div>
+      @if (female()) {
+        <div class="stat card"><span class="label">{{ 'Milk per day' | t }}</span><span class="value">{{ a.summary.milkPerDay === null ? '-' : plain(a.summary.milkPerDay) + ' L' }}</span><span class="hint">{{ 'Average of the last 7 days' | t }}</span></div>
+        @if (a.summary.expectedCalving) {
+          <div class="stat card"><span class="label">{{ 'Due to calve' | t }}</span><span class="value">{{ niceDate(a.summary.expectedCalving) }}</span></div>
+        }
+        @if (a.summary.daysInMilk !== null) {
+          <div class="stat card"><span class="label">{{ 'Days in milk' | t }}</span><span class="value">{{ plain(a.summary.daysInMilk) }}</span></div>
+        }
+      }
+      @if (auth.canSeeFinance() && a.purchasePrice !== null) {
+        <div class="stat card"><span class="label">{{ 'Price paid' | t }}</span><span class="value">{{ taka(a.purchasePrice) }}</span></div>
+      }
+      @if (auth.canSeeFinance() && a.targetPrice !== null) {
+        <div class="stat card"><span class="label">{{ 'Price you hope to get' | t }}</span><span class="value">{{ taka(a.targetPrice) }}</span></div>
+      }
+    </div>
+
+    <section class="card panel">
+      <h2>{{ 'Family' | t }}</h2>
+      <dl class="family">
+        <div><dt>{{ 'Father' | t }}</dt><dd>{{ a.summary.sire ?? '-' }}</dd></div>
+        <div><dt>{{ 'Mother' | t }}</dt><dd>{{ a.summary.dam ?? '-' }}</dd></div>
+        <div>
+          <dt>{{ 'Calves and kids' | t }}</dt>
+          <dd>
+            @if (a.offspring.length === 0) { - }
+            @for (o of a.offspring; track o.id) { <a [routerLink]="['/animals', o.id]" class="badge accent">{{ relativeLabel(o) }}</a>{{ ' ' }} }
+          </dd>
+        </div>
+        @if (a.summary.cycleName) { <div><dt>{{ 'Batch' | t }}</dt><dd>{{ a.summary.cycleName }}</dd></div> }
+      </dl>
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head"><h2>{{ 'Weight' | t }}</h2></div>
+      @if (a.weights.length === 0) {
+        <p class="muted">{{ 'No weighings yet. Record the first one to start tracking growth.' | t }}</p>
+      } @else {
+        @if (chart()) {
+          <svg class="chart" viewBox="0 0 320 110" role="img" [attr.aria-label]="'Weight over time' | t"><polyline [attr.points]="chart()" /></svg>
+        }
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>{{ 'Date' | t }}</th><th class="num">{{ 'Weight' | t }}</th><th class="hide-sm">{{ 'Note' | t }}</th><th class="hide-sm">{{ 'By' | t }}</th><th></th></tr></thead>
+            <tbody>
+              @for (w of a.weights; track w.id) {
+                <tr>
+                  <td>{{ niceDate(w.date) }}</td>
+                  <td class="num"><strong>{{ plain(w.kg) }} kg</strong></td>
+                  <td class="hide-sm">{{ w.note ?? '' }}</td>
+                  <td class="hide-sm">{{ w.recordedBy }}</td>
+                  <td class="num">@if (w.canDelete) { <button type="button" class="btn small ghost" (click)="deleteWeight(w.id)">{{ 'Delete' | t }}</button> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (female() && (a.milk.length > 0 || a.summary.purpose === 'Dairy')) {
+      <section class="card panel">
+        <h2>{{ 'Milk' | t }}</h2>
+        @if (a.milk.length === 0) {
+          <p class="muted">{{ 'No milk recorded yet.' | t }}</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>{{ 'Date' | t }}</th><th class="num">{{ 'Morning' | t }}</th><th class="num">{{ 'Evening' | t }}</th><th class="num">{{ 'Total' | t }}</th></tr></thead>
+              <tbody>
+                @for (m of a.milk; track m.date) {
+                  <tr>
+                    <td>{{ niceDate(m.date) }}</td>
+                    <td class="num">{{ m.morning === null ? '-' : plain(m.morning) }}</td>
+                    <td class="num">{{ m.evening === null ? '-' : plain(m.evening) }}</td>
+                    <td class="num"><strong>{{ plain(m.total) }} L</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    <section class="card panel">
+      <h2>{{ 'Breeding and history' | t }}</h2>
+      @if (a.events.length === 0) {
+        <p class="muted">{{ 'Nothing recorded yet.' | t }}</p>
+      } @else {
+        <ul class="timeline">
+          @for (e of a.events; track e.id) {
+            <li>
+              <strong>{{ eventTitle(e.kind) | t }}</strong>
+              <span class="muted small">{{ niceDate(e.date) }} · {{ e.recordedBy }}</span>
+              <span>
+                @if (e.detail) { {{ e.detail }} }
+                @if (e.method) { ({{ e.method }}) }
+                @if (e.expectedCalving) { · {{ 'Due' | t }} {{ niceDate(e.expectedCalving) }} }
+                @if (e.calves) { · {{ i18n.t('{n} born', { n: plain(e.calves) }) }} }
+                @if (e.note) { · {{ e.note }} }
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}
+
+<app-animal-form-dialog [farmId]="farm.selected()?.id" [animals]="siblings()" [cycles]="farm.cycles()" (saved)="notice.set(i18n.t('Saved.'))" />
+
+<dialog #weightDialog class="modal" aria-labelledby="aw-h">
+  <form class="modal-body" [formGroup]="weightForm" (ngSubmit)="saveWeight()" novalidate>
+    <h2 id="aw-h">{{ 'Record weight' | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="aw-kg">{{ 'Weight (kg)' | t }}</label>
+        <input id="aw-kg" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="kg" [class.invalid]="weightForm.controls.kg.touched && weightForm.controls.kg.invalid" />
+      </div>
+      <div class="field"><label for="aw-date">{{ 'Date weighed' | t }}</label><input id="aw-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      <div class="field"><label for="aw-note">{{ 'Note (optional)' | t }}</label><input id="aw-note" class="input" formControlName="note" maxlength="200" /></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #milkDialog class="modal" aria-labelledby="am-h">
+  <form class="modal-body" [formGroup]="milkForm" (ngSubmit)="saveMilk()" novalidate>
+    <h2 id="am-h">{{ 'Record milk' | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="am-l">{{ 'Litres' | t }}</label>
+        <input id="am-l" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="litres" [class.invalid]="milkForm.controls.litres.touched && milkForm.controls.litres.invalid" />
+      </div>
+      <div class="field">
+        <label for="am-s">{{ 'Milking' | t }}</label>
+        <select id="am-s" class="input" formControlName="session">
+          <option value="Morning">{{ 'Morning' | t }}</option>
+          <option value="Evening">{{ 'Evening' | t }}</option>
+        </select>
+      </div>
+      <div class="field"><label for="am-d">{{ 'Date' | t }}</label><input id="am-d" type="date" class="input" formControlName="date" [max]="today()" /></div>
+    </div>
+    <p class="muted small">{{ 'Saving again for the same day and milking replaces the earlier figure.' | t }}</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #eventDialog class="modal wide" aria-labelledby="ae-h">
+  <form class="modal-body" [formGroup]="eventForm" (ngSubmit)="saveEvent()" novalidate>
+    <h2 id="ae-h">{{ female() ? ('Breeding or calving' | t) : ('Add a note' | t) }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      @if (female()) {
+        <div class="field">
+          <label for="ae-kind">{{ 'What happened' | t }}</label>
+          <select id="ae-kind" class="input" formControlName="kind">
+            <option value="Breeding">{{ 'She was bred' | t }}</option>
+            <option value="Calving">{{ 'She calved' | t }}</option>
+            <option value="Note">{{ 'Just a note' | t }}</option>
+          </select>
+        </div>
+      }
+      <div class="field"><label for="ae-date">{{ 'Date' | t }}</label><input id="ae-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      @if (eventKind() === 'Breeding') {
+        <div class="field">
+          <label for="ae-method">{{ 'How' | t }}</label>
+          <select id="ae-method" class="input" formControlName="method">
+            <option value="AI">{{ 'Artificial insemination' | t }}</option>
+            <option value="Natural">{{ 'Natural service' | t }}</option>
+          </select>
+        </div>
+        <div class="field"><label for="ae-detail">{{ 'Bull or semen used (optional)' | t }}</label><input id="ae-detail" class="input" formControlName="detail" maxlength="100" /></div>
+      }
+      <div class="field"><label for="ae-note">{{ 'Note (optional)' | t }}</label><input id="ae-note" class="input" formControlName="note" maxlength="300" /></div>
+    </div>
+    @if (expectedFromForm(); as due) {
+      <div class="alert info" role="status">{{ 'She should calve around' | t }} <strong>{{ niceDate(due) }}</strong>.</div>
+    }
+    @if (eventKind() === 'Calving') {
+      <h3>{{ 'The calves or kids' | t }}</h3>
+      <p class="muted small">{{ 'Add each newborn with its tag. They join the herd and are linked to their mother. Leave empty to only record the date.' | t }}</p>
+      <div formArrayName="calves" class="stack">
+        @for (c of calves.controls; track $index; let i = $index) {
+          <div class="calf" [formGroupName]="i">
+            <div class="field"><label [for]="'cf-tag-' + i">{{ 'Tag' | t }}</label><input [id]="'cf-tag-' + i" class="input" formControlName="tag" maxlength="30" /></div>
+            <div class="field">
+              <label [for]="'cf-sex-' + i">{{ 'Male or female' | t }}</label>
+              <select [id]="'cf-sex-' + i" class="input" formControlName="sex">
+                <option value="Female">{{ 'Female' | t }}</option>
+                <option value="Male">{{ 'Male' | t }}</option>
+              </select>
+            </div>
+            <div class="field"><label [for]="'cf-kg-' + i">{{ 'Birth weight (kg)' | t }}</label><input [id]="'cf-kg-' + i" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="birthKg" /></div>
+            @if (calves.length > 1) { <button type="button" class="btn small ghost" (click)="removeCalf(i)">{{ 'Remove' | t }}</button> }
+          </div>
+        }
+        @if (calves.length < 4) { <div><button type="button" class="btn small" (click)="addCalf()">{{ 'Add another' | t }}</button></div> }
+      </div>
+    }
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #exitDialog class="modal" aria-labelledby="ax-h">
+  <form class="modal-body" [formGroup]="exitForm" (ngSubmit)="saveExit()" novalidate>
+    <h2 id="ax-h">{{ 'Sold or died' | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="ax-status">{{ 'What happened' | t }}</label>
+        <select id="ax-status" class="input" formControlName="status">
+          <option value="Sold">{{ 'It was sold' | t }}</option>
+          <option value="Dead">{{ 'It died' | t }}</option>
+        </select>
+      </div>
+      <div class="field"><label for="ax-date">{{ 'Date' | t }}</label><input id="ax-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      @if (exitStatus() === 'Sold' && auth.canSeeFinance()) {
+        <div class="field"><label for="ax-buyer">{{ 'Sold to (optional)' | t }}</label><input id="ax-buyer" class="input" formControlName="buyer" maxlength="120" /></div>
+        <div class="field"><label for="ax-price">{{ 'Sale price' | t }}</label><input id="ax-price" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="price" /></div>
+        <div class="field">
+          <label for="ax-paid">{{ 'Money received so far' | t }}</label>
+          <input id="ax-paid" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="amountReceived" />
+          <span class="hint">{{ 'Whatever is left shows under Buyers as money they owe you.' | t }}</span>
+        </div>
+      }
+    </div>
+    @if (animal()?.summary?.cycleId === null) {
+      <p class="muted small">{{ 'This animal is not in a batch, so the sale is not added to the books. Link it to a batch to do that.' | t }}</p>
+    }
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>

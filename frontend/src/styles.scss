@@ -163,6 +163,11 @@ dialog.modal { border: 1px solid var(--border); border-radius: var(--radius); ba
 .alert.ok { background: var(--success-soft); color: var(--success); }
 .alert ul { margin: 4px 0 0; padding-left: 18px; }
 
+.actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+dialog.modal.wide { width: min(760px, calc(100vw - 24px)); }
+@media (max-width: 640px) { .hide-sm { display: none !important; } }
+
 html[lang='bn'] body { line-height: 1.65; }
 
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; }

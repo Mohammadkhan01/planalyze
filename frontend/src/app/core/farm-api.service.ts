@@ -7,7 +7,9 @@ import {
   BillFile, BuyerBalance, BuyerStatement, CollectionList, CollectionEntry, CollectionSuggestions, CreateCollection,
   Alert, CreateLivestockEvent, CreateStockMovement, DuplicateBuyers, Employee, AttendanceRow, AttendanceStatus, LivestockEvent, LivestockSummary,
   Queued, StockItem, StockItemBody, StockMovement, WagePaymentKind, WageStatement,
-  Farm, FarmPnl, PagedResult, ProductionUnit, RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, Sale, TeamMember, UnitType, UserRole,
+  AccountEntryKind, AnimalBody, AnimalDetail, AnimalEventKind, AnimalExitBody, AnimalListItem, AnimalStatus, AnimalWeight, BatchPerformance, CashBook,
+  EidPlan, MilkSession, MilkSheetRow, MoneyAccount, MoneyAccountKind, NotificationHistory, NotificationSettings, SupplierBalance, SupplierStatement,
+  AlertChannel, Farm, FarmPnl, PagedResult, ProductionUnit, RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, Sale, TeamMember, UnitType, UserRole,
 } from './models';
 
 const API = '/api/v1';
@@ -156,7 +158,7 @@ export class FarmApi {
   buyerStatement(farmId: string, buyer: string): Observable<BuyerStatement> {
     return this.http.get<BuyerStatement>(`${API}/buyers/statement`, { params: params({ farmId, buyer }) });
   }
-  recordBuyerPayment(body: { id: string; farmId: string; buyer: string; date: string; amount: number; note: string | null }): Observable<unknown> {
+  recordBuyerPayment(body: { id: string; farmId: string; buyer: string; date: string; amount: number; note: string | null; accountId?: string | null }): Observable<unknown> {
     return this.offline.send('POST', `${API}/buyers/payments`, body, 'Buyer payment');
   }
   buyerDuplicates(farmId: string): Observable<DuplicateBuyers[]> {
@@ -249,5 +251,99 @@ export class FarmApi {
   }
   addMember(body: { email: string; displayName: string; password: string; role: UserRole }): Observable<TeamMember> {
     return this.http.post<TeamMember>(`${API}/users`, body);
+  }
+  setMemberAlerts(id: string, body: { phone: string | null; channel: AlertChannel; language: 'en' | 'bn' }): Observable<void> {
+    return this.http.put<void>(`${API}/users/${id}/notifications`, body);
+  }
+
+  notificationSettings(): Observable<NotificationSettings> {
+    return this.http.get<NotificationSettings>(`${API}/notifications/settings`);
+  }
+  saveNotificationSettings(body: { phone: string | null; channel: AlertChannel; language: 'en' | 'bn' }): Observable<NotificationSettings> {
+    return this.http.put<NotificationSettings>(`${API}/notifications/settings`, body);
+  }
+  sendTestMessage(): Observable<NotificationHistory> {
+    return this.http.post<NotificationHistory>(`${API}/notifications/test`, {});
+  }
+
+  batchPerformance(farmId: string): Observable<BatchPerformance[]> {
+    return this.http.get<BatchPerformance[]>(`${API}/reports/batch-performance`, { params: params({ farmId }) });
+  }
+
+  suppliers(farmId: string): Observable<SupplierBalance[]> {
+    return this.http.get<SupplierBalance[]>(`${API}/suppliers`, { params: params({ farmId }) });
+  }
+  supplierStatement(farmId: string, supplier: string): Observable<SupplierStatement> {
+    return this.http.get<SupplierStatement>(`${API}/suppliers/statement`, { params: params({ farmId, supplier }) });
+  }
+  paySupplier(body: { id: string; farmId: string; supplier: string; date: string; amount: number; accountId: string | null; note: string | null }): Observable<unknown> {
+    return this.offline.send('POST', `${API}/suppliers/payments`, body, 'Supplier payment');
+  }
+  addSupplierOpening(body: { id: string; farmId: string; supplier: string; date: string; amount: number; note: string | null }): Observable<unknown> {
+    return this.http.post(`${API}/suppliers/opening`, body);
+  }
+
+  cashBook(farmId: string, accountId: string | null, from: string, to: string): Observable<CashBook> {
+    return this.http.get<CashBook>(`${API}/cashbook`, { params: params({ farmId, accountId, from, to }) });
+  }
+  accounts(farmId: string): Observable<MoneyAccount[]> {
+    return this.http.get<MoneyAccount[]>(`${API}/cashbook/accounts`, { params: params({ farmId }) });
+  }
+  createAccount(body: { id: string; farmId: string; name: string; kind: MoneyAccountKind; openingBalance: number; openingDate: string }): Observable<MoneyAccount> {
+    return this.http.post<MoneyAccount>(`${API}/cashbook/accounts`, body);
+  }
+  updateAccount(id: string, body: { name: string; openingBalance: number; openingDate: string }): Observable<MoneyAccount> {
+    return this.http.put<MoneyAccount>(`${API}/cashbook/accounts/${id}`, body);
+  }
+  retireAccount(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/cashbook/accounts/${id}`);
+  }
+  addAccountEntry(body: {
+    id: string; farmId: string; accountId: string; toAccountId: string | null; date: string; kind: AccountEntryKind; amount: number; note: string | null;
+  }): Observable<unknown> {
+    return this.http.post(`${API}/cashbook/entries`, body);
+  }
+  deleteAccountEntry(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/cashbook/entries/${id}`);
+  }
+
+  animals(farmId: string, status?: AnimalStatus): Observable<AnimalListItem[]> {
+    return this.http.get<AnimalListItem[]>(`${API}/animals`, { params: params({ farmId, status }) });
+  }
+  animal(id: string): Observable<AnimalDetail> {
+    return this.http.get<AnimalDetail>(`${API}/animals/${id}`);
+  }
+  createAnimal(body: AnimalBody): Observable<AnimalListItem> {
+    return this.http.post<AnimalListItem>(`${API}/animals`, body);
+  }
+  updateAnimal(id: string, body: AnimalBody): Observable<AnimalListItem> {
+    return this.http.put<AnimalListItem>(`${API}/animals/${id}`, body);
+  }
+  addAnimalWeight(animalId: string, body: { id: string; date: string; kg: number; note: string | null }): Observable<AnimalWeight | Queued> {
+    return this.offline.send<AnimalWeight>('POST', `${API}/animals/${animalId}/weights`, body, 'Weighing');
+  }
+  deleteAnimalWeight(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/animals/weights/${id}`);
+  }
+  addAnimalMilk(animalId: string, body: { id: string; date: string; session: MilkSession; litres: number }): Observable<unknown> {
+    return this.offline.send('POST', `${API}/animals/${animalId}/milk`, body, 'Milk');
+  }
+  milkSheet(farmId: string, date: string): Observable<MilkSheetRow[]> {
+    return this.http.get<MilkSheetRow[]>(`${API}/animals/milk-sheet`, { params: params({ farmId, date }) });
+  }
+  saveMilkSheet(body: { farmId: string; date: string; session: MilkSession; entries: { animalId: string; litres: number | null }[] }): Observable<number> {
+    return this.http.post<number>(`${API}/animals/milk-batch`, body);
+  }
+  addAnimalEvent(animalId: string, body: {
+    id: string; date: string; kind: AnimalEventKind; detail: string | null; method: string | null; note: string | null;
+    calfCount: number | null; calves: { id: string; tag: string; sex: 'Female' | 'Male'; birthKg: number | null }[] | null;
+  }): Observable<unknown> {
+    return this.http.post(`${API}/animals/${animalId}/events`, body);
+  }
+  exitAnimal(animalId: string, body: AnimalExitBody): Observable<AnimalListItem> {
+    return this.http.post<AnimalListItem>(`${API}/animals/${animalId}/exit`, body);
+  }
+  eidPlan(farmId: string, targetDate: string, pricePerKg: number | null, dailyGainKg: number | null, wantedKg: number | null): Observable<EidPlan> {
+    return this.http.get<EidPlan>(`${API}/animals/eid-plan`, { params: params({ farmId, targetDate, pricePerKg, dailyGainKg, wantedKg }) });
   }
 }

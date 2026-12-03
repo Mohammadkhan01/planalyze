@@ -48,6 +48,22 @@ describe('AlertsPanel', () => {
     expect(rows[1].querySelector('a')!.getAttribute('href')).toBe('/buyers');
   });
 
+  it('words the supplier, calving and weighing alerts', async () => {
+    const { fixture, ctrl, el } = await render();
+    ctrl.expectOne((r) => r.url === '/api/v1/alerts').flush([
+      { kind: 'supplier-due', severity: 'warning', subject: 'Feed Mill', detail: null, amount: 5000, days: 35, link: '/suppliers' },
+      { kind: 'calving-soon', severity: 'critical', subject: 'C-12 (Lali)', detail: null, amount: null, days: 2, link: '/animals/x' },
+      { kind: 'calving-soon', severity: 'warning', subject: 'C-13', detail: null, amount: null, days: -3, link: '/animals/y' },
+      { kind: 'weigh-due', severity: 'warning', subject: null, detail: null, amount: 4, days: null, link: '/animals' },
+    ] satisfies Alert[]);
+    await fixture.whenStable();
+    const text = [...el.querySelectorAll('li')].map((li) => li.textContent ?? '');
+    expect(text[0]).toContain('You owe Feed Mill');
+    expect(text[1]).toContain('C-12 (Lali) is expected to calve in 2 days');
+    expect(text[2]).toContain('C-13 is 3 days past its expected calving date');
+    expect(text[3]).toContain('4 animals have not been weighed');
+  });
+
   it('words the alerts in Bangla with Bangla digits', async () => {
     const { fixture, ctrl, el } = await render();
     TestBed.inject(I18n).set('bn');

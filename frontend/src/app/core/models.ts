@@ -76,6 +76,9 @@ export interface TeamMember {
   email: string;
   displayName: string;
   role: UserRole;
+  phone: string | null;
+  alertChannel: AlertChannel;
+  alertLanguage: 'en' | 'bn';
 }
 
 export interface Expense {
@@ -98,6 +101,8 @@ export interface Expense {
   note: string | null;
   adjustsId: string | null;
   attachmentCount: number;
+  onCredit: number;
+  accountId: string | null;
 }
 
 export interface BillFile {
@@ -126,6 +131,8 @@ export interface CreateExpense {
   coverageEnd: string | null;
   vendor: string | null;
   note: string | null;
+  onCredit?: number | null;
+  accountId?: string | null;
 }
 
 export interface PagedResult<T> {
@@ -488,6 +495,8 @@ export interface CreateStockMovement {
   note: string | null;
   supplier: string | null;
   recordAsExpense: boolean;
+  paidNow?: number | null;
+  accountId?: string | null;
 }
 
 export interface StockMovement {
@@ -544,7 +553,7 @@ export interface WageStatement {
 }
 
 export interface Alert {
-  kind: 'routine-missed' | 'stock-low' | 'mortality-high' | 'cycle-overdue' | 'buyer-due' | 'wages-due';
+  kind: 'routine-missed' | 'stock-low' | 'mortality-high' | 'cycle-overdue' | 'buyer-due' | 'wages-due' | 'supplier-due' | 'calving-soon' | 'weigh-due';
   severity: 'warning' | 'critical';
   subject: string | null;
   detail: string | null;
@@ -564,4 +573,286 @@ export interface Queued {
 
 export function isQueued(value: unknown): value is Queued {
   return typeof value === 'object' && value !== null && (value as Queued).queued === true;
+}
+
+export type AlertChannel = 'None' | 'Sms' | 'WhatsApp';
+
+export interface NotificationHistory {
+  date: string;
+  kind: string;
+  channel: AlertChannel;
+  status: 'Pending' | 'Sent' | 'Failed' | 'Skipped';
+  alertCount: number;
+  detail: string | null;
+}
+
+export interface NotificationSettings {
+  phone: string | null;
+  channel: AlertChannel;
+  language: 'en' | 'bn';
+  providerReady: boolean;
+  provider: string;
+  digestHour: number;
+  recent: NotificationHistory[];
+}
+
+export interface BatchOutput {
+  product: string;
+  unit: string;
+  quantity: number;
+  revenue: number;
+  isMain: boolean;
+  costPerUnit: number | null;
+}
+
+export interface BatchPerformance {
+  cycleId: string;
+  name: string;
+  enterprise: EnterpriseType;
+  unitName: string;
+  status: CycleStatus;
+  startDate: string;
+  endDate: string | null;
+  days: number;
+  started: number;
+  current: number;
+  deaths: number;
+  mortalityPercent: number;
+  totalCost: number;
+  feedCost: number;
+  revenue: number;
+  profit: number;
+  costPerHead: number | null;
+  feedKg: number;
+  feedInOtherUnits: boolean;
+  kgSold: number;
+  weightGainKg: number | null;
+  feedConversion: number | null;
+  costPerKg: number | null;
+  costPerKgGain: number | null;
+  perHeadPerDay: number | null;
+  outputs: BatchOutput[];
+}
+
+export interface SupplierBalance {
+  name: string;
+  bills: number;
+  onCredit: number;
+  opening: number;
+  paid: number;
+  due: number;
+  lastDate: string;
+}
+
+export interface SupplierStatementLine {
+  date: string;
+  kind: string;
+  description: string;
+  owed: number;
+  paid: number;
+  dueAfter: number;
+}
+
+export interface SupplierStatement {
+  name: string;
+  due: number;
+  lines: SupplierStatementLine[];
+}
+
+export type MoneyAccountKind = 'Cash' | 'Bank' | 'MobileBanking';
+export type AccountEntryKind = 'OwnerIn' | 'OwnerOut' | 'Transfer' | 'OtherIn' | 'OtherOut';
+
+export interface MoneyAccount {
+  id: string;
+  name: string;
+  kind: MoneyAccountKind;
+  openingBalance: number;
+  openingDate: string;
+  isDefault: boolean;
+  balance: number;
+}
+
+export interface CashLine {
+  date: string;
+  kind: string;
+  description: string;
+  accountId: string;
+  accountName: string;
+  moneyIn: number;
+  moneyOut: number;
+  balance: number;
+  entryId: string | null;
+  canDelete: boolean;
+}
+
+export interface CashBook {
+  farmId: string;
+  from: string;
+  to: string;
+  openingBalance: number;
+  totalIn: number;
+  totalOut: number;
+  closingBalance: number;
+  accounts: MoneyAccount[];
+  lines: CashLine[];
+}
+
+export type AnimalSex = 'Female' | 'Male';
+export type AnimalStatus = 'Active' | 'Sold' | 'Dead';
+export type AnimalPurpose = 'Fattening' | 'Dairy' | 'Breeding';
+export type AnimalEventKind = 'Breeding' | 'Calving' | 'Note';
+export type MilkSession = 'Morning' | 'Evening';
+
+export const ANIMAL_PURPOSES: AnimalPurpose[] = ['Fattening', 'Dairy', 'Breeding'];
+
+export interface AnimalListItem {
+  id: string;
+  tag: string;
+  name: string | null;
+  species: EnterpriseType;
+  sex: AnimalSex;
+  breed: string | null;
+  ageMonths: number | null;
+  purpose: AnimalPurpose;
+  status: AnimalStatus;
+  cycleId: string | null;
+  cycleName: string | null;
+  latestKg: number | null;
+  latestKgDate: string | null;
+  dailyGainKg: number | null;
+  milkPerDay: number | null;
+  expectedCalving: string | null;
+  daysInMilk: number | null;
+  sire: string | null;
+  dam: string | null;
+}
+
+export interface AnimalWeight {
+  id: string;
+  date: string;
+  kg: number;
+  note: string | null;
+  recordedBy: string;
+  canDelete: boolean;
+}
+
+export interface AnimalMilkDay {
+  date: string;
+  morning: number | null;
+  evening: number | null;
+  total: number;
+}
+
+export interface AnimalEvent {
+  id: string;
+  date: string;
+  kind: AnimalEventKind;
+  detail: string | null;
+  method: string | null;
+  calves: number | null;
+  expectedCalving: string | null;
+  note: string | null;
+  recordedBy: string;
+}
+
+export interface AnimalRelative {
+  id: string;
+  tag: string;
+  name: string | null;
+  sex: AnimalSex;
+  birthDate: string | null;
+  status: AnimalStatus;
+}
+
+export interface AnimalDetail {
+  summary: AnimalListItem;
+  birthDate: string | null;
+  acquiredDate: string | null;
+  purchasePrice: number | null;
+  targetPrice: number | null;
+  exitDate: string | null;
+  exitPrice: number | null;
+  note: string | null;
+  sireId: string | null;
+  damId: string | null;
+  sireText: string | null;
+  damText: string | null;
+  weights: AnimalWeight[];
+  milk: AnimalMilkDay[];
+  events: AnimalEvent[];
+  offspring: AnimalRelative[];
+  canEdit: boolean;
+}
+
+export interface AnimalBody {
+  id?: string;
+  farmId: string;
+  species: EnterpriseType;
+  tag: string;
+  name: string | null;
+  sex: AnimalSex;
+  breed: string | null;
+  birthDate: string | null;
+  purpose: AnimalPurpose;
+  sireId: string | null;
+  damId: string | null;
+  sireText: string | null;
+  damText: string | null;
+  acquiredDate: string | null;
+  purchasePrice: number | null;
+  targetPrice: number | null;
+  cycleId: string | null;
+  note: string | null;
+}
+
+export interface MilkSheetRow {
+  animalId: string;
+  tag: string;
+  name: string | null;
+  morning: number | null;
+  evening: number | null;
+  averageLastWeek: number | null;
+}
+
+export interface EidPlanRow {
+  animalId: string;
+  tag: string;
+  name: string | null;
+  species: EnterpriseType;
+  cycleName: string | null;
+  latestKg: number | null;
+  latestKgDate: string | null;
+  daysSinceWeighed: number | null;
+  dailyGainKg: number | null;
+  gainAssumed: boolean;
+  projectedKg: number | null;
+  daysToWantedKg: number | null;
+  expectedPrice: number | null;
+  priceBasis: string | null;
+  costSoFar: number | null;
+  extraCost: number | null;
+  projectedProfit: number | null;
+  flag: 'no-weight' | 'needs-gain' | 'not-gaining' | 'weigh-again' | 'below-wanted' | 'on-track';
+}
+
+export interface EidPlan {
+  farmId: string;
+  targetDate: string;
+  daysToTarget: number;
+  animals: number;
+  counted: number;
+  expectedTotal: number;
+  costTotal: number;
+  profitTotal: number;
+  needWeighing: number;
+  rows: EidPlanRow[];
+}
+
+export interface AnimalExitBody {
+  id: string;
+  status: 'Sold' | 'Dead';
+  date: string;
+  buyer: string | null;
+  price: number | null;
+  amountReceived: number | null;
 }

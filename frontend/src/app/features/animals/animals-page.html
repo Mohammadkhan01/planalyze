@@ -1,0 +1,98 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Animals' | t }}</h1>
+    <p>{{ 'A record for each cow and goat: breed, parents, weight, calving and milk.' | t }}</p>
+  </div>
+  <div class="row">
+    <a class="btn" routerLink="/animals/milk">{{ 'Milk sheet' | t }}</a>
+    @if (auth.canSeeFinance()) { <a class="btn" routerLink="/eid-plan">{{ 'Eid sale planner' | t }}</a> }
+    <button type="button" class="btn primary" (click)="add()">{{ 'Add an animal' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (animals(); as all) {
+      <div class="stat-row">
+        <div class="stat card"><span class="label">{{ 'Animals on the farm' | t }}</span><span class="value">{{ plain(activeCount()) }}</span></div>
+        <div class="stat card"><span class="label">{{ 'Giving milk' | t }}</span><span class="value">{{ plain(milkingCount()) }}</span></div>
+        <div class="stat card"><span class="label">{{ 'Expecting a calf or kid' | t }}</span><span class="value">{{ plain(calvingSoon()) }}</span></div>
+      </div>
+
+      @if (all.length === 0) {
+        <div class="card empty">
+          <strong>{{ 'No animals yet' | t }}</strong>
+          <span>{{ 'Add each cow or goat with its tag number. You can then record weights, milk and calving for it.' | t }}</span>
+          <button type="button" class="btn primary" (click)="add()">{{ 'Add an animal' | t }}</button>
+        </div>
+      } @else {
+        <section class="card panel">
+          <div class="row">
+            <div class="seg" role="group" [attr.aria-label]="'Show' | t">
+              <button type="button" [class.on]="status() === 'Active'" (click)="status.set('Active')">{{ 'On the farm' | t }}</button>
+              <button type="button" [class.on]="status() === 'Sold'" (click)="status.set('Sold')">{{ 'Sold' | t }}</button>
+              <button type="button" [class.on]="status() === 'Dead'" (click)="status.set('Dead')">{{ 'Died' | t }}</button>
+              <button type="button" [class.on]="status() === 'All'" (click)="status.set('All')">{{ 'All' | t }}</button>
+            </div>
+            <select class="input" [attr.aria-label]="'Kept for' | t" [value]="purpose()" (change)="setPurpose($event)" style="width: auto;">
+              <option value="">{{ 'Any purpose' | t }}</option>
+              <option value="Dairy">{{ 'Milk' | t }}</option>
+              <option value="Fattening">{{ 'Fattening for sale' | t }}</option>
+              <option value="Breeding">{{ 'Breeding' | t }}</option>
+            </select>
+            <input type="search" class="input" [attr.aria-label]="'Search animals' | t" [placeholder]="'Search tag, name or breed' | t" [value]="search()" (input)="setSearch($event)" style="width: auto; min-width: 200px;" />
+          </div>
+
+          @if (visible().length === 0) {
+            <p class="muted">{{ 'No animals match.' | t }}</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>{{ 'Animal' | t }}</th><th class="hide-sm">{{ 'Breed' | t }}</th><th class="hide-sm">{{ 'Age' | t }}</th>
+                    <th class="num">{{ 'Weight' | t }}</th><th class="num hide-sm">{{ 'Gain per day' | t }}</th><th class="num hide-sm">{{ 'Milk per day' | t }}</th><th>{{ 'Status' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (a of visible(); track a.id) {
+                    <tr>
+                      <td>
+                        <a [routerLink]="['/animals', a.id]"><strong>{{ a.tag }}</strong></a>
+                        @if (a.name) { <span class="muted"> {{ a.name }}</span> }
+                        <div class="muted small">{{ a.species | t }} · {{ sexLabel(a) | t }} · {{ purposeLabel(a.purpose) | t }}</div>
+                      </td>
+                      <td class="hide-sm">{{ a.breed ?? '-' }}</td>
+                      <td class="hide-sm">{{ age(a) }}</td>
+                      <td class="num">{{ a.latestKg === null ? '-' : plain(a.latestKg) + ' kg' }}@if (a.latestKgDate) { <div class="muted small">{{ niceDate(a.latestKgDate) }}</div> }</td>
+                      <td class="num hide-sm">{{ a.dailyGainKg === null ? '-' : plain(a.dailyGainKg) + ' kg' }}</td>
+                      <td class="num hide-sm">{{ a.milkPerDay === null ? '-' : plain(a.milkPerDay) + ' L' }}</td>
+                      <td>
+                        @if (a.status === 'Sold') { <span class="badge">{{ 'Sold' | t }}</span> }
+                        @else if (a.status === 'Dead') { <span class="badge bad">{{ 'Died' | t }}</span> }
+                        @else if (a.expectedCalving) { <span class="badge accent">{{ 'Due' | t }} {{ niceDate(a.expectedCalving) }}</span> }
+                        @else { <span class="badge good">{{ 'On the farm' | t }}</span> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<app-animal-form-dialog [farmId]="farm.selected()?.id" [animals]="animals() ?? []" [cycles]="farm.cycles()" (saved)="onSaved($event)" />

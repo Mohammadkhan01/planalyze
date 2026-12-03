@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { describeError } from '../../core/api-error';
@@ -9,10 +9,11 @@ import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { ProductionUnit, TeamMember, UNIT_TYPES, UnitType } from '../../core/models';
 import { TPipe } from '../../core/t.pipe';
+import { AlertSettingsForm, AlertSettingsValue } from '../notifications/alert-settings-form';
 
 @Component({
   selector: 'app-setup-page',
-  imports: [ReactiveFormsModule, TPipe],
+  imports: [ReactiveFormsModule, TPipe, AlertSettingsForm],
   templateUrl: './setup-page.html',
   styleUrl: './setup-page.scss',
 })
@@ -31,6 +32,8 @@ export class SetupPage {
   protected readonly busy = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly unitsLoading = signal(false);
+  protected readonly alertMember = signal<TeamMember | null>(null);
+  private readonly alertDialog = viewChild<ElementRef<HTMLDialogElement>>('alertDialog');
 
   protected readonly farmForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
@@ -120,6 +123,30 @@ export class SetupPage {
     this.run(this.api.addMember({ ...value, displayName: value.displayName.trim() }), (member) => {
       this.memberForm.reset({ displayName: '', email: '', password: '', role: value.role });
       this.team.update((t) => [...t, member]);
+    });
+  }
+
+  protected openAlerts(member: TeamMember): void {
+    this.alertMember.set(member);
+    this.error.set(null);
+    this.alertDialog()?.nativeElement.showModal();
+  }
+
+  protected closeAlerts(): void {
+    this.alertDialog()?.nativeElement.close();
+  }
+
+  protected channelLabel(member: TeamMember): string {
+    return member.alertChannel === 'Sms' ? 'SMS' : member.alertChannel === 'WhatsApp' ? 'WhatsApp' : 'Off';
+  }
+
+  protected saveAlerts(value: AlertSettingsValue): void {
+    const member = this.alertMember();
+    if (!member) return;
+    this.run(this.api.setMemberAlerts(member.id, value), () => {
+      this.team.update((t) => t.map((m) => (m.id === member.id ? { ...m, phone: value.phone, alertChannel: value.channel, alertLanguage: value.language } : m)));
+      this.closeAlerts();
+      this.notice.set(this.i18n.t('Alert settings saved for {name}.', { name: member.displayName }));
     });
   }
 

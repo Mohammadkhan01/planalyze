@@ -146,6 +146,22 @@
       @if (kind() === 'In') {
         <div class="field"><label for="mv-cost">{{ 'Total price paid' | t }}</label><input id="mv-cost" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="totalCost" /></div>
         <div class="field"><label for="mv-supplier">{{ 'Bought from (optional)' | t }}</label><input id="mv-supplier" class="input" formControlName="supplier" /></div>
+        @if (auth.canSeeFinance()) {
+          <div class="field">
+            <label for="mv-paid">{{ 'Paid now (optional)' | t }}</label>
+            <input id="mv-paid" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="paidNow" />
+            <span class="hint">{{ 'Leave empty if you paid it all. Anything less is owed to the supplier.' | t }}</span>
+          </div>
+          @if (accounts().length > 1) {
+            <div class="field">
+              <label for="mv-account">{{ 'Paid from' | t }}</label>
+              <select id="mv-account" class="input" formControlName="accountId">
+                <option value="">{{ 'Cash in hand' | t }}</option>
+                @for (a of accounts(); track a.id) { @if (!a.isDefault) { <option [value]="a.id">{{ a.name }}</option> } }
+              </select>
+            </div>
+          }
+        }
       }
       <div class="field"><label for="mv-note">{{ 'Note (optional)' | t }}</label><input id="mv-note" class="input" formControlName="note" /></div>
     </div>

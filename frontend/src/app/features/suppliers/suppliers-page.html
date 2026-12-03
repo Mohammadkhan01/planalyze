@@ -1,0 +1,161 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Suppliers' | t }}</h1>
+    <p>{{ 'Money you owe for feed, medicine and other things bought on credit, and every payment you have made.' | t }}</p>
+  </div>
+  <div class="row">
+    <button type="button" class="btn" (click)="openOpening()">{{ 'I already owed someone' | t }}</button>
+    <button type="button" class="btn primary" (click)="openPay()">{{ 'I paid a supplier' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (notice(); as message) { <div class="alert ok" role="status">{{ message() }}</div> }
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (rows(); as list) {
+      <div class="stat-row">
+        <div class="stat card"><span class="label">{{ 'Total you owe' | t }}<app-help-tip text="Add the unpaid part when you record an expense or stock you bought on credit. It shows here until you pay it." /></span><span class="value" [class.neg]="totalDue() > 0">{{ taka(totalDue()) }}</span></div>
+        <div class="stat card"><span class="label">{{ 'Suppliers owed' | t }}</span><span class="value">{{ plain(owing().length) }}</span></div>
+      </div>
+
+      @if (list.length === 0) {
+        <div class="card empty">
+          <strong>{{ 'You owe nobody yet' | t }}</strong>
+          <span>{{ 'When you record an expense or stock you bought on credit, the supplier appears here with what is still unpaid.' | t }}</span>
+          <button type="button" class="btn" (click)="openOpening()">{{ 'I already owed someone' | t }}</button>
+        </div>
+      } @else {
+        <section class="card panel">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Supplier' | t }}</th><th class="num hide-sm">{{ 'Bought on credit' | t }}</th><th class="num hide-sm">{{ 'Owed before the app' | t }}</th>
+                  <th class="num">{{ 'Paid' | t }}</th><th class="num">{{ 'Still owed' | t }}</th><th class="hide-sm">{{ 'Last activity' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of list; track s.name) {
+                  <tr>
+                    <td>
+                      <strong>{{ s.name }}</strong>
+                      <div class="actions">
+                        <button type="button" class="btn small" (click)="openStatement(s)">{{ 'Statement' | t }}</button>
+                        @if (s.due > 0) { <button type="button" class="btn small primary" (click)="openPay(s.name)">{{ 'Record payment' | t }}</button> }
+                      </div>
+                    </td>
+                    <td class="num hide-sm">{{ taka(s.onCredit) }}</td>
+                    <td class="num hide-sm">{{ s.opening > 0 ? taka(s.opening) : '-' }}</td>
+                    <td class="num">{{ taka(s.paid) }}</td>
+                    <td class="num" [class.neg]="s.due > 0"><strong>{{ taka(s.due) }}</strong></td>
+                    <td class="hide-sm">{{ niceDate(s.lastDate) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
+
+<dialog #payDialog class="modal" aria-labelledby="sp-h">
+  <form class="modal-body" [formGroup]="payForm" (ngSubmit)="savePay()" novalidate>
+    <h2 id="sp-h">{{ 'I paid a supplier' | t }}</h2>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="sp-name">{{ 'Supplier' | t }}</label>
+        <input id="sp-name" class="input" formControlName="supplier" list="sp-names" autocomplete="off" [class.invalid]="payForm.controls.supplier.touched && payForm.controls.supplier.invalid" />
+        <datalist id="sp-names">@for (n of names(); track n) { <option [value]="n"></option> }</datalist>
+        @if (payingDue(); as due) { <span class="hint">{{ 'Still owed' | t }}: {{ taka(due) }}</span> }
+      </div>
+      <div class="field">
+        <label for="sp-amount">{{ 'Amount' | t }}</label>
+        <input id="sp-amount" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="amount" [class.invalid]="payForm.controls.amount.touched && payForm.controls.amount.invalid" />
+      </div>
+      <div class="field"><label for="sp-date">{{ 'Date' | t }}</label><input id="sp-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      @if (accounts().length > 1) {
+        <div class="field">
+          <label for="sp-acc">{{ 'Paid from' | t }}</label>
+          <select id="sp-acc" class="input" formControlName="accountId">
+            <option value="">{{ 'Cash in hand' | t }}</option>
+            @for (a of accounts(); track a.id) { @if (!a.isDefault) { <option [value]="a.id">{{ a.name }}</option> } }
+          </select>
+        </div>
+      }
+      <div class="field"><label for="sp-note">{{ 'Note (optional)' | t }}</label><input id="sp-note" class="input" formControlName="note" /></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save payment' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #openingDialog class="modal" aria-labelledby="so-h">
+  <form class="modal-body" [formGroup]="openingForm" (ngSubmit)="saveOpening()" novalidate>
+    <h2 id="so-h">{{ 'I already owed someone' | t }}</h2>
+    <p class="muted small">{{ 'Use this for money you owed a supplier before you started using the app, so the total here is right.' | t }}</p>
+    @if (formError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    <div class="form-grid">
+      <div class="field">
+        <label for="so-name">{{ 'Supplier' | t }}</label>
+        <input id="so-name" class="input" formControlName="supplier" list="so-names" autocomplete="off" [class.invalid]="openingForm.controls.supplier.touched && openingForm.controls.supplier.invalid" />
+        <datalist id="so-names">@for (n of names(); track n) { <option [value]="n"></option> }</datalist>
+      </div>
+      <div class="field">
+        <label for="so-amount">{{ 'Amount owed' | t }}</label>
+        <input id="so-amount" type="number" inputmode="decimal" step="any" min="0" class="input" formControlName="amount" [class.invalid]="openingForm.controls.amount.touched && openingForm.controls.amount.invalid" />
+      </div>
+      <div class="field"><label for="so-date">{{ 'Owed since' | t }}</label><input id="so-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+      <div class="field"><label for="so-note">{{ 'Note (optional)' | t }}</label><input id="so-note" class="input" formControlName="note" /></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" (click)="closeDialogs()">{{ 'Cancel' | t }}</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #statementDialog class="modal wide" aria-labelledby="ss-h">
+  <div class="modal-body">
+    <h2 id="ss-h">{{ 'Statement' | t }}@if (loadedStatement(); as s) {: {{ s.name }}}</h2>
+    @if (statement() === 'loading') {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+    @if (loadedStatement(); as s) {
+      <p>{{ 'Still owed' | t }}: <strong [class.neg]="s.due > 0">{{ taka(s.due) }}</strong></p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>{{ 'Date' | t }}</th><th>{{ 'What' | t }}</th><th class="num">{{ 'Owed' | t }}</th><th class="num">{{ 'Paid' | t }}</th><th class="num">{{ 'Owed after' | t }}</th></tr></thead>
+          <tbody>
+            @for (l of s.lines; track $index) {
+              <tr>
+                <td>{{ niceDate(l.date) }}</td>
+                <td>{{ l.kind | t }}@if (l.description) { <span class="muted"> · {{ l.description }}</span> }</td>
+                <td class="num">{{ l.owed > 0 ? taka(l.owed) : '-' }}</td>
+                <td class="num">{{ l.paid > 0 ? taka(l.paid) : '-' }}</td>
+                <td class="num">{{ taka(l.dueAfter) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="modal-actions">
+      @if (loadedStatement()) { <button type="button" class="btn" (click)="print()">{{ 'Print' | t }}</button> }
+      <button type="button" class="btn" (click)="statementDialog.close()">{{ 'Close' | t }}</button>
+    </div>
+  </div>
+</dialog>

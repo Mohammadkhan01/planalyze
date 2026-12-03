@@ -168,6 +168,22 @@
             <input id="e-vendor" class="input" formControlName="vendor" maxlength="120" [class.low]="isOcr('vendor')" />
             @if (isOcr('vendor')) { <span class="hint-low">{{ 'Read from the photo. Please check it.' | t }}</span> }
           </div>
+          <div class="field">
+            <label for="e-credit">{{ 'Part still unpaid (optional)' | t }}</label>
+            <input id="e-credit" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="onCredit" />
+            <span class="hint">{{ 'Bought on credit? Enter what you still owe. It shows under Suppliers.' | t }}</span>
+          </div>
+          @if (accounts().length > 1) {
+            <div class="field">
+              <label for="e-account">{{ 'Paid from' | t }}</label>
+              <select id="e-account" class="input" formControlName="accountId">
+                <option value="">{{ 'Cash in hand' | t }}</option>
+                @for (a of accounts(); track a.id) {
+                  @if (!a.isDefault) { <option [value]="a.id">{{ a.name }}</option> }
+                }
+              </select>
+            </div>
+          }
           <div class="field span-2">
             <label for="e-note">{{ 'Note (optional)' | t }}</label>
             <input id="e-note" class="input" formControlName="note" maxlength="500" />
@@ -252,7 +268,7 @@
                     {{ target(e) }}
                     @if (period(e); as p) { <span class="sub">{{ p }}</span> }
                   </td>
-                  <td>{{ e.vendor ?? '-' }}</td>
+                  <td>{{ e.vendor ?? '-' }}@if (e.onCredit > 0) { <span class="badge warn">{{ taka(e.onCredit) }} {{ 'unpaid' | t }}</span> }</td>
                   <td class="num" [class.neg]="e.amount < 0">{{ taka(e.amount) }}</td>
                   <td class="right">
                     @if (!e.adjustsId) {

@@ -1,9 +1,10 @@
-import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api-error';
 import { FarmApi } from '../../core/farm-api.service';
 import { newId, today } from '../../core/format';
-import { isQueued } from '../../core/models';
+import { AuthService } from '../../core/auth.service';
+import { MoneyAccount, isQueued } from '../../core/models';
 import { TPipe } from '../../core/t.pipe';
 
 export interface PaymentSaved {
@@ -37,6 +38,15 @@ export interface PaymentSaved {
                    [class.invalid]="form.controls.amount.touched && form.controls.amount.invalid" />
           </div>
           <div class="field"><label for="p-date">{{ 'Date' | t }}</label><input id="p-date" type="date" class="input" formControlName="date" [max]="today()" /></div>
+          @if (accounts().length > 1) {
+            <div class="field">
+              <label for="p-account">{{ 'Received into' | t }}</label>
+              <select id="p-account" class="input" formControlName="accountId">
+                <option value="">{{ 'Cash in hand' | t }}</option>
+                @for (a of accounts(); track a.id) { @if (!a.isDefault) { <option [value]="a.id">{{ a.name }}</option> } }
+              </select>
+            </div>
+          }
           <div class="field"><label for="p-note">{{ 'Note (optional)' | t }}</label><input id="p-note" class="input" formControlName="note" /></div>
         </div>
         <div class="modal-actions">
@@ -50,6 +60,7 @@ export interface PaymentSaved {
 export class PaymentDialog {
   private readonly api = inject(FarmApi);
   private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly auth = inject(AuthService);
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');
 
   readonly farmId = input.required<string | undefined>();
@@ -57,6 +68,7 @@ export class PaymentDialog {
   readonly saved = output<PaymentSaved>();
 
   protected readonly today = today;
+  protected readonly accounts = signal<MoneyAccount[]>([]);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   private paymentId = newId();
@@ -66,12 +78,22 @@ export class PaymentDialog {
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     date: [today(), Validators.required],
     note: [''],
+    accountId: [''],
   });
+
+  constructor() {
+    effect(() => {
+      const id = this.farmId();
+      untracked(() => {
+        if (id && this.auth.canSeeFinance()) this.api.accounts(id).subscribe({ next: (a) => this.accounts.set(a), error: () => this.accounts.set([]) });
+      });
+    });
+  }
 
   open(buyer = ''): void {
     this.error.set(null);
     this.paymentId = newId();
-    this.form.reset({ buyer, amount: null, date: today(), note: '' });
+    this.form.reset({ buyer, amount: null, date: today(), note: '', accountId: '' });
     this.dlg().nativeElement.showModal();
   }
 
@@ -83,7 +105,7 @@ export class PaymentDialog {
     this.saving.set(true);
     this.error.set(null);
     this.api
-      .recordBuyerPayment({ id: this.paymentId, farmId, buyer: v.buyer.trim(), date: v.date, amount: v.amount!, note: v.note.trim() || null })
+      .recordBuyerPayment({ id: this.paymentId, farmId, buyer: v.buyer.trim(), date: v.date, amount: v.amount!, note: v.note.trim() || null, accountId: v.accountId || null })
       .subscribe({
         next: (result) => {
           this.saving.set(false);

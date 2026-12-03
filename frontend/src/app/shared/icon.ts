@@ -16,6 +16,13 @@ const PATHS: Record<string, string> = {
   plus: 'M12 5v14 M5 12h14',
   help: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7 M12 17h.01',
   done: 'M5 12.5l4.5 4.5L19 7.5',
+  trend: 'M3 17l6-6 4 4 8-8 M15 7h6v6',
+  bank: 'M3 10l9-6 9 6 M5 10v8 M9.5 10v8 M14.5 10v8 M19 10v8 M3 20h18',
+  truck: 'M2 6h11v10H2z M13 10h4l4 3v3h-8 M6.5 18.5h.01 M17.5 18.5h.01',
+  tag: 'M3 12V4h8l10 10-8 8z M7.5 8.5h.01',
+  calendar: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
+  bell: 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7 M10 20a2 2 0 0 0 4 0',
+  milk: 'M8 3h8l1 4v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7z M7 7h10 M7 12h10',
 };
 
 /** A small line icon. Decorative: the text next to it carries the meaning. */

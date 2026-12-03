@@ -11,7 +11,7 @@ import { FarmContext } from '../../core/farm-context.service';
 import { categoryLabel, digits, newId, niceDate, taka, today } from '../../core/format';
 import {
   AllocationMethod, BillFile, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
-  ExpenseNature, ExpenseScope, METHODS, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
+  ExpenseNature, ExpenseScope, METHODS, MoneyAccount, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
 } from '../../core/models';
 import { HelpTip } from '../../shared/help-tip';
 import { looksLikeBill } from '../../core/bill-file';
@@ -60,6 +60,7 @@ export class ExpensesPage {
   protected readonly categories = signal<ExpenseCategory[]>([]);
   protected readonly units = signal<ProductionUnit[]>([]);
   protected readonly cycles = signal<Cycle[]>([]);
+  protected readonly accounts = signal<MoneyAccount[]>([]);
   protected readonly expenses = signal<Expense[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(1);
@@ -98,6 +99,8 @@ export class ExpensesPage {
     coverageEnd: [today()],
     vendor: [''],
     note: [''],
+    onCredit: [null as number | null, [Validators.min(0)]],
+    accountId: [''],
   });
 
   private expenseId = newId();
@@ -162,6 +165,7 @@ export class ExpensesPage {
     if (!farmId) return;
     this.api.units(farmId).subscribe({ next: (u) => this.units.set(u) });
     this.api.cycles(farmId).subscribe({ next: (c) => this.cycles.set(c) });
+    this.api.accounts(farmId).subscribe({ next: (a) => this.accounts.set(a) });
   }
 
   protected loadList(): void {
@@ -268,6 +272,16 @@ export class ExpensesPage {
       return;
     }
 
+    const unpaid = v.onCredit ?? 0;
+    if (unpaid > 0 && !v.vendor.trim()) {
+      this.error.set('Write who you bought it from, so we know who you owe.');
+      return;
+    }
+    if (unpaid > (v.amount ?? 0)) {
+      this.error.set('The unpaid part cannot be more than the bill.');
+      return;
+    }
+
     this.saving.set(true);
     this.error.set(null);
     this.notice.set(null);
@@ -288,6 +302,8 @@ export class ExpensesPage {
         coverageEnd: v.spread ? v.coverageEnd : null,
         vendor: v.vendor.trim() || null,
         note: v.note.trim() || null,
+        onCredit: unpaid > 0 ? unpaid : null,
+        accountId: v.accountId || null,
       })
       .subscribe({
         next: (saved) => this.afterSaved(saved),
@@ -305,7 +321,7 @@ export class ExpensesPage {
       this.notice.set(message);
       if (failed > 0) this.error.set(this.i18n.t('{n} bill file(s) could not be attached. Open the expense and use Bills to try again.', { n: failed }));
       this.expenseId = newId();
-      this.form.patchValue({ amount: null, vendor: '', note: '' });
+      this.form.patchValue({ amount: null, vendor: '', note: '', onCredit: null });
       this.form.controls.amount.markAsUntouched();
       this.aiText.set('');
       this.ocrFields.set(new Set());

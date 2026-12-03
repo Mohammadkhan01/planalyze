@@ -108,10 +108,10 @@
       <div class="panel-head"><h2 id="team-h">{{ 'Team' | t }}</h2></div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Role' | t }}</th><th></th></tr></thead>
+          <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Role' | t }}</th><th>{{ 'Alerts' | t }}</th><th></th></tr></thead>
           <tbody>
             @for (m of team(); track m.id) {
-              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td><td class="right">@if (m.role !== 'Owner') { <button type="button" class="btn small ghost" (click)="resetPassword(m)">{{ 'Reset password' | t }}</button> }</td></tr>
+              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td><td>{{ channelLabel(m) | t }} <button type="button" class="btn small ghost" (click)="openAlerts(m)">{{ 'Change' | t }}</button></td><td class="right">@if (m.role !== 'Owner') { <button type="button" class="btn small ghost" (click)="resetPassword(m)">{{ 'Reset password' | t }}</button> }</td></tr>
             }
           </tbody>
         </table>
@@ -142,4 +142,15 @@
       </form>
     </section>
   }
+
+<dialog #alertDialog class="modal" aria-labelledby="ma-h">
+  <div class="modal-body">
+    <h2 id="ma-h">{{ 'Alerts for' | t }} {{ alertMember()?.displayName }}</h2>
+    <p class="muted small">{{ 'Workers only get alerts about the animals, stock and routine, never money.' | t }}</p>
+    @if (alertMember(); as m) {
+      <app-alert-settings-form [phone]="m.phone" [channel]="m.alertChannel" [language]="m.alertLanguage" [busy]="busy()" idPrefix="ma" (saved)="saveAlerts($event)" />
+    }
+    <div class="modal-actions"><button type="button" class="btn" (click)="closeAlerts()">{{ 'Close' | t }}</button></div>
+  </div>
+</dialog>
 </div>

@@ -70,6 +70,14 @@ export class AlertsPanel {
         return t('{buyer} owes {amount} and has not paid for {n} days.', { buyer: subject, amount: taka(a.amount), n: plain(a.days) });
       case 'wages-due':
         return t('{name} is owed {amount} in wages.', { name: subject, amount: taka(a.amount) });
+      case 'supplier-due':
+        return t('You owe {supplier} {amount} and have not paid for {n} days.', { supplier: subject, amount: taka(a.amount), n: plain(a.days) });
+      case 'calving-soon':
+        return (a.days ?? 0) < 0
+          ? t('{animal} is {n} days past its expected calving date.', { animal: subject, n: plain(-(a.days ?? 0)) })
+          : t('{animal} is expected to calve in {n} days.', { animal: subject, n: plain(a.days) });
+      case 'weigh-due':
+        return t('{n} animals have not been weighed for over 30 days.', { n: plain(a.amount) });
     }
   }
 

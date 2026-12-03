@@ -1,0 +1,89 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Batch performance' | t }}</h1>
+    <p>{{ 'How each batch is doing: deaths, feed conversion and what each kg, egg or litre cost you.' | t }}</p>
+  </div>
+  <div class="seg" role="group" [attr.aria-label]="'Show' | t">
+    <button type="button" [class.on]="show() === 'running'" [attr.aria-pressed]="show() === 'running'" (click)="show.set('running')">{{ 'Running' | t }}</button>
+    <button type="button" [class.on]="show() === 'finished'" [attr.aria-pressed]="show() === 'finished'" (click)="show.set('finished')">{{ 'Finished' | t }}</button>
+    <button type="button" [class.on]="show() === 'all'" [attr.aria-pressed]="show() === 'all'" (click)="show.set('all')">{{ 'All' | t }}</button>
+  </div>
+</div>
+
+@if (farm.loaded() && farm.farms().length === 0) {
+  <div class="card empty">
+    <strong>{{ 'Add a farm first' | t }}</strong>
+    <span>{{ 'Ask the owner to add a farm under Setup.' | t }}</span>
+  </div>
+} @else {
+  <div class="stack">
+    @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+
+    @if (batches(); as all) {
+      @if (visible().length === 0) {
+        <div class="card empty">
+          <strong>{{ all.length === 0 ? ('No batches yet' | t) : ('No batches to show here' | t) }}</strong>
+          <span>{{ 'Start a batch under Activities. Its numbers appear here once you record feed, deaths and sales.' | t }}</span>
+        </div>
+      }
+
+      @for (b of visible(); track b.cycleId) {
+        <section class="card panel batch" [attr.aria-label]="b.name">
+          <div class="panel-head">
+            <div>
+              <h2>{{ b.name }}</h2>
+              <p class="muted small">{{ enterpriseLabel(b) | t }} · {{ b.unitName }} · {{ niceDate(b.startDate) }}{{ b.endDate ? ' - ' + niceDate(b.endDate) : '' }} · {{ i18n.t('{n} days', { n: plain(b.days) }) }}</p>
+            </div>
+            <span class="badge" [class.accent]="b.status === 'Active'">{{ (b.status === 'Active' ? 'Running' : 'Finished') | t }}</span>
+          </div>
+
+          <div class="measures">
+            @for (m of measures(b); track m.label) {
+              <div class="measure" [class]="m.tone">
+                <span class="label">
+                  {{ m.label | t }}
+                  @if (m.label === 'Feed conversion') { <app-help-tip text="Kilograms of feed eaten for every kilogram of meat produced. Lower is better." /> }
+                  @if (m.label === 'Death rate') { <app-help-tip text="Animals that died, as a share of all animals this batch started with and received." /> }
+                </span>
+                <strong>{{ m.value }}</strong>
+                <span class="hint">{{ m.hint }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="facts">
+            <span>{{ 'Animals now' | t }}: <strong>{{ plain(b.current) }}</strong></span>
+            <span>{{ 'Feed used' | t }}: <strong>{{ plain(b.feedKg) }} kg</strong></span>
+            @if (b.kgSold > 0) { <span>{{ 'Sold by weight' | t }}: <strong>{{ plain(b.kgSold) }} kg</strong></span> }
+            @if (b.weightGainKg !== null) { <span>{{ 'Weight gained' | t }}: <strong>{{ plain(b.weightGainKg) }} kg</strong></span> }
+            @if (b.costPerHead !== null) { <span>{{ 'Cost per animal' | t }}: <strong>{{ taka(b.costPerHead) }}</strong></span> }
+            @if (b.perHeadPerDay !== null) { <span>{{ 'Cost per animal per day' | t }}: <strong>{{ taka(b.perHeadPerDay) }}</strong></span> }
+          </div>
+          @if (b.feedInOtherUnits) {
+            <p class="muted small">{{ 'Some feed was recorded in bags or other units, so it is not counted in the feed figures above.' | t }}</p>
+          }
+
+          @if (b.outputs.length > 0) {
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>{{ 'What came out' | t }}</th><th class="num">{{ 'Quantity' | t }}</th><th class="num">{{ 'Sold for' | t }}</th><th class="num hide-sm">{{ 'Cost each' | t }}</th></tr></thead>
+                <tbody>
+                  @for (o of b.outputs; track o.product + o.unit) {
+                    <tr>
+                      <td>{{ o.product }}@if (o.isMain) { <span class="badge accent">{{ 'Main product' | t }}</span> }</td>
+                      <td class="num">{{ plain(o.quantity) }} {{ o.unit | t }}</td>
+                      <td class="num">{{ o.revenue > 0 ? taka(o.revenue) : '-' }}</td>
+                      <td class="num hide-sm">{{ o.costPerUnit === null ? '-' : taka(o.costPerUnit) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    } @else if (!error()) {
+      <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>
+    }
+  </div>
+}
