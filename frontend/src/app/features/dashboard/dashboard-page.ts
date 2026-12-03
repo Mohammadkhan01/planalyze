@@ -13,11 +13,14 @@ import { DonutChart } from './donut-chart';
 import { ProfitBars } from './profit-bars';
 import { ProjectionChart } from './projection-chart';
 import { AlertsPanel } from '../../shared/alerts-panel';
+import { GettingStarted } from '../../shared/getting-started';
+import { HelpTip } from '../../shared/help-tip';
+import { QuickActions } from '../../shared/quick-actions';
 import { TPipe } from '../../core/t.pipe';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [ReactiveFormsModule, RouterLink, TPipe, ProfitBars, DonutChart, ProjectionChart, AlertsPanel],
+  imports: [ReactiveFormsModule, RouterLink, TPipe, ProfitBars, DonutChart, ProjectionChart, AlertsPanel, QuickActions, GettingStarted, HelpTip],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })

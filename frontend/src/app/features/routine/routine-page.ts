@@ -8,13 +8,14 @@ import { digits, longDate, plain, timeOfDay, toIso, today } from '../../core/for
 import { I18n } from '../../core/i18n.service';
 import { RoutineDay, RoutineHistoryPoint, RoutineItem, RoutineTask, isQueued } from '../../core/models';
 import { AlertsPanel } from '../../shared/alerts-panel';
+import { QuickActions } from '../../shared/quick-actions';
 import { TPipe } from '../../core/t.pipe';
 
 type Which = 'today' | 'yesterday';
 
 @Component({
   selector: 'app-routine-page',
-  imports: [ReactiveFormsModule, TPipe, AlertsPanel],
+  imports: [ReactiveFormsModule, TPipe, AlertsPanel, QuickActions],
   templateUrl: './routine-page.html',
   styleUrl: './routine-page.scss',
 })
@@ -46,6 +47,11 @@ export class RoutinePage {
   protected readonly dateIso = computed(() => {
     const now = new Date();
     return this.which() === 'today' ? today() : toIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  });
+
+  protected readonly allDone = computed(() => {
+    const d = this.day();
+    return d !== null && d.total > 0 && d.done === d.total;
   });
 
   protected readonly percent = computed(() => {

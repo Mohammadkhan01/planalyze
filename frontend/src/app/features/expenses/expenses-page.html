@@ -89,7 +89,7 @@
             @if (isOcr('date')) { <span class="hint-low">{{ 'Read from the photo. Please check it.' | t }}</span> }
           </div>
           <div class="field">
-            <label for="e-nature">{{ 'Type' | t }}</label>
+            <label for="e-nature">{{ 'Type' | t }}<app-help-tip text="Operating costs are the everyday cost of running the farm and count in profit. Capital spending (like a new pump) and non-farm spending are kept out of profit." /></label>
             <select id="e-nature" class="input" formControlName="nature" [class.low]="isLow('nature')">
               @for (n of natures; track n) { <option [value]="n">{{ (n === 'NonFarm' ? 'Non-farm' : n) | t }}</option> }
             </select>
@@ -100,7 +100,7 @@
         @if (nature() === 'Operating') {
           <div class="form-grid">
             <div class="field">
-              <label for="e-scope">{{ 'Who benefits' | t }}</label>
+              <label for="e-scope">{{ 'Who benefits' | t }}<app-help-tip text="Pick what this cost was for. A cost for the whole farm, like electricity, is shared across everything running. A cost for one pond or one batch goes only to that one." /></label>
               <select id="e-scope" class="input" formControlName="scope" [class.low]="isLow('scope')">
                 @for (s of scopes; track s) { <option [value]="s">{{ (s === 'Farm' ? 'Whole farm' : s) | t }}</option> }
               </select>
@@ -135,7 +135,7 @@
             }
             @if (scope() !== 'Cycle') {
               <div class="field">
-                <label for="e-method">{{ 'Share by' | t }}</label>
+                <label for="e-method">{{ 'Share by' | t }}<app-help-tip text="How a shared cost is divided: equally, by how many animals each batch has, or by the size of the pond, shed or plot." /></label>
                 <select id="e-method" class="input" formControlName="method">
                   @for (m of methods; track m) { <option [value]="m">{{ (m === 'HeadCount' ? 'Head count' : m === 'Equal' ? 'Equal shares' : 'Area') | t }}</option> }
                 </select>

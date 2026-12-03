@@ -29,13 +29,14 @@ for (const file of files) {
     for (const m of text.matchAll(/'((?:[^'\\]|\\.)*)'\s*\|\s*t\b/g)) add(m[1], file);
     for (const m of text.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) add(m[1], file);
     for (const m of text.matchAll(/\?\s*\(?\s*'((?:[^'\\]|\\.)*)'\s*\|\s*t/g)) add(m[1], file);
+    for (const m of text.matchAll(/<app-help-tip\s+text="([^"]+)"/g)) add(m[1], file);
     for (const m of text.matchAll(/>\s*([A-Z][A-Za-z ,.'()-]{2,})\s*</g)) add(m[1].trim(), file);
   } else {
     for (const m of text.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) add(m[1], file);
     for (const m of text.matchAll(/'((?:[^'\\]|\\.)*)'\s*\|\s*t\b/g)) add(m[1], file);
     for (const m of text.matchAll(/\b(?:error|formError|notice|fileError|draftError|billError)\.set\(\s*'((?:[^'\\]|\\.)*)'/g)) add(m[1], file);
     for (const m of text.matchAll(/\breturn\s+'((?:[^'\\]|\\.)*)'/g)) add(m[1], file);
-    for (const m of text.matchAll(/:\s*'([A-Z][^']{2,})'/g)) add(m[1], file);
+    for (const m of text.matchAll(/:\s*'([A-Z](?:[^'\\]|\\.){2,})'/g)) add(m[1], file);
   }
 }
 for (const m of readFileSync(join(root, 'core/api-error.ts'), 'utf8').matchAll(/'((?:[^'\\]|\\.)*)'/g)) add(m[1], 'core/api-error.ts');

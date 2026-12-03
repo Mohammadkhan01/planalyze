@@ -13,6 +13,7 @@ import {
   AllocationMethod, BillFile, Cycle, ENTERPRISES, EnterpriseType, Expense, ExpenseAllocation, ExpenseCategory, ExpenseDraft,
   ExpenseNature, ExpenseScope, METHODS, NATURES, NATURE_HELP, ProductionUnit, SCOPES, SCOPE_HELP,
 } from '../../core/models';
+import { HelpTip } from '../../shared/help-tip';
 import { looksLikeBill } from '../../core/bill-file';
 import { ReceiptReader } from '../../core/ocr.service';
 import { TPipe } from '../../core/t.pipe';
@@ -31,7 +32,7 @@ const OCR_FIELDS = ['amount', 'date', 'vendor'] as const;
 
 @Component({
   selector: 'app-expenses-page',
-  imports: [ReactiveFormsModule, RouterLink, TPipe],
+  imports: [ReactiveFormsModule, RouterLink, TPipe, HelpTip],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.scss',
 })

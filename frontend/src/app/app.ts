@@ -9,11 +9,12 @@ import { plain } from './core/format';
 import { I18n, LANGUAGES } from './core/i18n.service';
 import { LanguageSwitch } from './core/language-switch';
 import { TPipe } from './core/t.pipe';
+import { Icon } from './shared/icon';
 import { SyncBanner } from './shared/sync-banner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, LanguageSwitch, SyncBanner],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, LanguageSwitch, SyncBanner, Icon],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -27,7 +28,7 @@ export class App {
 
   protected readonly groups = ENTERPRISE_GROUPS;
   protected readonly navOpen = signal(false);
-  protected readonly activitiesOpen = signal(true);
+  protected readonly activitiesOpen = signal(this.router.url.startsWith('/activity'));
   private readonly url = signal(this.router.url);
   protected readonly inActivities = computed(() => this.url().startsWith('/activity'));
 

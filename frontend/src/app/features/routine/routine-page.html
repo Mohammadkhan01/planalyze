@@ -19,6 +19,7 @@
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
     @if (which() === 'today') { <app-alerts-panel /> }
+    @if (which() === 'today' && allDone()) { <app-quick-actions [exclude]="['/routine']" /> }
 
     @if (loading() && !day()) {
       <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Loading...' | t }}</p>

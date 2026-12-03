@@ -40,17 +40,17 @@
     <nav class="side" [class.open]="navOpen()" [attr.aria-label]="'Main' | t">
       @if (auth.canSeeFinance()) {
         <p class="heading">{{ 'Overview' | t }}</p>
-        <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'Dashboard' | t }}</a>
-        <a class="item" routerLink="/today" routerLinkActive="active">{{ 'Daily operations' | t }}</a>
+        <a class="item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span class="lbl"><app-icon name="dashboard" />{{ 'Dashboard' | t }}</span></a>
+        <a class="item" routerLink="/today" routerLinkActive="active"><span class="lbl"><app-icon name="chart" />{{ 'Daily operations' | t }}</span></a>
       }
 
-      <p class="heading">{{ 'Farm' | t }}</p>
-      <a class="item" routerLink="/routine" routerLinkActive="active">{{ 'Daily routine' | t }}</a>
-      <a class="item" routerLink="/collect" routerLinkActive="active">{{ 'Collect' | t }}</a>
-      <a class="item" routerLink="/livestock" routerLinkActive="active">{{ 'Livestock' | t }}</a>
-      <a class="item" routerLink="/stock" routerLinkActive="active">{{ 'Stock' | t }}</a>
+      <p class="heading">{{ 'Daily work' | t }}</p>
+      <a class="item" routerLink="/routine" routerLinkActive="active"><span class="lbl"><app-icon name="check" />{{ 'Daily routine' | t }}</span></a>
+      <a class="item" routerLink="/collect" routerLinkActive="active"><span class="lbl"><app-icon name="basket" />{{ 'Collect' | t }}</span></a>
+      <a class="item" routerLink="/livestock" routerLinkActive="active"><span class="lbl"><app-icon name="paw" />{{ 'Livestock' | t }}</span></a>
+      <a class="item" routerLink="/stock" routerLinkActive="active"><span class="lbl"><app-icon name="box" />{{ 'Stock' | t }}</span></a>
       <button type="button" class="item parent" [class.has-active]="inActivities() && !activitiesOpen()" [attr.aria-expanded]="activitiesOpen()" (click)="activitiesOpen.set(!activitiesOpen())">
-        <span>{{ 'Activities' | t }}</span>
+        <span class="lbl"><app-icon name="layers" />{{ 'Activities' | t }}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" [class.flip]="activitiesOpen()"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" /></svg>
       </button>
       @if (activitiesOpen()) {
@@ -70,13 +70,16 @@
 
       @if (auth.canSeeFinance()) {
         <p class="heading">{{ 'Money' | t }}</p>
-        <a class="item" routerLink="/expenses" routerLinkActive="active">{{ 'Expenses' | t }}</a>
-        <a class="item" routerLink="/buyers" routerLinkActive="active">{{ 'Buyers' | t }}</a>
-        <a class="item" routerLink="/wages" routerLinkActive="active">{{ 'Wages' | t }}</a>
+        <a class="item" routerLink="/expenses" routerLinkActive="active"><span class="lbl"><app-icon name="receipt" />{{ 'Expenses' | t }}</span></a>
+        <a class="item" routerLink="/buyers" routerLinkActive="active"><span class="lbl"><app-icon name="people" />{{ 'Buyers' | t }}</span></a>
+        <a class="item" routerLink="/wages" routerLinkActive="active"><span class="lbl"><app-icon name="wallet" />{{ 'Wages' | t }}</span></a>
       }
 
-      <p class="heading">{{ 'Manage' | t }}</p>
-      <a class="item" routerLink="/setup" routerLinkActive="active">{{ 'Setup' | t }}</a>
+      <p class="heading">{{ 'Settings' | t }}</p>
+      <a class="item" routerLink="/setup" routerLinkActive="active"><span class="lbl"><app-icon name="setup" />{{ 'Setup' | t }}</span></a>
+      <a class="item" routerLink="/account" routerLinkActive="active"><span class="lbl"><app-icon name="user" />{{ 'My account' | t }}</span></a>
+
+      <button type="button" class="item signout" (click)="auth.logout()"><span class="lbl">{{ 'Sign out' | t }}</span></button>
 
       <div class="lang">
         <p class="heading">{{ 'Language' | t }}</p>

@@ -26,7 +26,11 @@
 
     @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
+    <app-getting-started />
+
     <app-alerts-panel />
+
+    <app-quick-actions />
 
     @if (loading() && !report()) {
       <p class="muted"><span class="spinner" aria-hidden="true"></span> {{ 'Calculating...' | t }}</p>
@@ -44,16 +48,16 @@
         </div>
       } @else {
         <div class="grid three" aria-live="polite">
-          <div class="stat card"><span class="label">{{ 'Revenue' | t }}</span><span class="value">{{ taka(r.revenue) }}</span></div>
+          <div class="stat card"><span class="label">{{ 'Revenue' | t }}<app-help-tip text="All the money you earned from sales in this period." /></span><span class="value">{{ taka(r.revenue) }}</span></div>
           <div class="stat card">
-            <span class="label">{{ 'Cost of cycles' | t }}</span><span class="value">{{ taka(r.cycleCost) }}</span>
+            <span class="label">{{ 'Cost of cycles' | t }}<app-help-tip text="What your batches and crop seasons cost to run, including their share of shared bills like electricity." /></span><span class="value">{{ taka(r.cycleCost) }}</span>
           </div>
           <div class="stat card">
-            <span class="label">{{ 'Idle overhead' | t }}</span><span class="value" [class.idle]="r.idleOverhead > 0">{{ taka(r.idleOverhead) }}</span>
+            <span class="label">{{ 'Idle overhead' | t }}<app-help-tip text="Shared bills that fell on days when no batch or crop was running, so they belong to no cycle." /></span><span class="value" [class.idle]="r.idleOverhead > 0">{{ taka(r.idleOverhead) }}</span>
             <span class="hint">{{ 'Costs on days nothing was running' | t }}</span>
           </div>
           <div class="stat card">
-            <span class="label">{{ 'Profit' | t }}</span>
+            <span class="label">{{ 'Profit' | t }}<app-help-tip text="What is left after all costs. Green is a profit and red is a loss." /></span>
             <span class="value" [class.pos]="r.profit > 0" [class.neg]="r.profit < 0">{{ taka(r.profit) }}</span>
             <span class="hint">{{ 'Revenue minus cycle cost and idle overhead' | t }}</span>
           </div>
