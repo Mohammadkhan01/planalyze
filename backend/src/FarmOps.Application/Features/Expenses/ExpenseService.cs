@@ -76,6 +76,9 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentUser currentUser, I
         if (r.CycleId is { } cycleId && !await db.Cycles.AnyAsync(c => c.Id == cycleId && c.FarmId == r.FarmId, ct))
             return Errors.Validation("The cycle does not belong to this farm.");
 
+        if (r.AccountId is { } accountId && !await db.MoneyAccounts.AnyAsync(a => a.Id == accountId && a.FarmId == r.FarmId && a.IsActive, ct))
+            return Errors.Validation("The account does not belong to this farm.");
+
         var start = r.CoverageStart ?? r.ExpenseDate;
         var end = r.CoverageEnd ?? r.CoverageStart ?? r.ExpenseDate;
         if (end.DayNumber - start.DayNumber + 1 > MaxCoverageDays)
@@ -86,7 +89,7 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentUser currentUser, I
         var expense = new Expense(
             currentUser.TenantId, r.Id, r.FarmId, r.Scope, r.Enterprise, r.UnitId, r.CycleId,
             ExpenseCategories.Normalize(r.Category), r.Nature, r.Method, r.Amount,
-            r.ExpenseDate, start, end, r.Vendor, r.Note);
+            r.ExpenseDate, start, end, r.Vendor, r.Note, onCredit: r.OnCredit ?? 0m, accountId: r.AccountId);
 
         db.Expenses.Add(expense);
         await db.SaveChangesAsync(ct);
@@ -169,7 +172,7 @@ public sealed class ExpenseService(IAppDbContext db, ICurrentUser currentUser, I
     private static ExpenseDto ToDto(Expense e, string? unitName, string? cycleName, int attachmentCount = 0) => new(
         e.Id, e.FarmId, e.Scope, e.Enterprise, e.UnitId, unitName, e.CycleId, cycleName,
         e.Category, e.Nature, e.Method, e.Amount, e.ExpenseDate, e.CoverageStart, e.CoverageEnd,
-        e.Vendor, e.Note, e.AdjustsId, attachmentCount);
+        e.Vendor, e.Note, e.AdjustsId, attachmentCount, e.OnCredit, e.AccountId);
 
     private static string Explain(Expense e)
     {

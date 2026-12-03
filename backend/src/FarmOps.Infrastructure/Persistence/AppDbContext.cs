@@ -27,6 +27,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<AttendanceRecord> Attendance => Set<AttendanceRecord>();
     public DbSet<WagePayment> WagePayments => Set<WagePayment>();
+    public DbSet<MoneyAccount> MoneyAccounts => Set<MoneyAccount>();
+    public DbSet<AccountEntry> AccountEntries => Set<AccountEntry>();
+    public DbSet<SupplierEntry> SupplierEntries => Set<SupplierEntry>();
+    public DbSet<Animal> Animals => Set<Animal>();
+    public DbSet<AnimalWeight> AnimalWeights => Set<AnimalWeight>();
+    public DbSet<AnimalMilk> AnimalMilks => Set<AnimalMilk>();
+    public DbSet<AnimalEvent> AnimalEvents => Set<AnimalEvent>();
+    public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
 
     // Evaluated per context instance. With no authenticated user it is Guid.Empty, which matches no row,
     // so a missing tenant can only ever hide data, never expose it.
@@ -54,6 +62,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         modelBuilder.Entity<Employee>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<AttendanceRecord>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
         modelBuilder.Entity<WagePayment>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<MoneyAccount>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AccountEntry>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<SupplierEntry>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<Animal>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AnimalWeight>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AnimalMilk>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<AnimalEvent>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+        modelBuilder.Entity<NotificationLog>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)

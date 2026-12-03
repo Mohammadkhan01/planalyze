@@ -205,19 +205,8 @@ public sealed class ReportService(IAppDbContext db, IClock clock) : IReportServi
         return null;
     }
 
-    private async Task<Ledger> BuildLedgerAsync(Guid farmId, DateOnly from, DateOnly to, CancellationToken ct)
-    {
-        var cycles = await db.Cycles.AsNoTracking().Where(c => c.FarmId == farmId).ToListAsync(ct);
-        var areas = await db.Units.AsNoTracking().Where(u => u.FarmId == farmId).ToDictionaryAsync(u => u.Id, u => u.Area, ct);
-        var slices = cycles.Select(c => Slices.From(c) with { Area = areas.GetValueOrDefault(c.UnitId) }).ToList();
-
-        var expenses = await db.Expenses.AsNoTracking()
-            .Where(e => e.FarmId == farmId && e.Nature == ExpenseNature.Operating && e.CoverageEnd >= from && e.CoverageStart <= to)
-            .ToListAsync(ct);
-
-        var lines = Engine.Allocate(expenses.Select(Slices.ToAllocatable), slices, from, to);
-        return new Ledger(lines, expenses.ToDictionary(e => e.Id), cycles.ToDictionary(c => c.Id));
-    }
+    private Task<Ledger> BuildLedgerAsync(Guid farmId, DateOnly from, DateOnly to, CancellationToken ct) =>
+        CostLedger.BuildAsync(db, farmId, from, to, ct);
 
     private static List<CostBreakdownDto> Breakdown(IEnumerable<AllocationLine> lines, Ledger ledger) =>
         lines.GroupBy(l => ledger.Expenses[l.ExpenseId].Category)
@@ -225,9 +214,4 @@ public sealed class ReportService(IAppDbContext db, IClock clock) : IReportServi
             .Where(b => b.Amount != 0)
             .OrderByDescending(b => b.Amount)
             .ToList();
-
-    private sealed record Ledger(
-        IReadOnlyList<AllocationLine> Lines,
-        Dictionary<Guid, FarmOps.Domain.Entities.Expense> Expenses,
-        Dictionary<Guid, FarmOps.Domain.Entities.ProductionCycle> Cycles);
 }

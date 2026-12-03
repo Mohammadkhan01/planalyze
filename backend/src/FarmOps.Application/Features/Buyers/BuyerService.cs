@@ -19,7 +19,9 @@ public sealed record BuyerPaymentRequest(
     [Required, StringLength(120, MinimumLength = 1)] string Buyer,
     DateOnly Date,
     [Range(0.01, 1_000_000_000)] decimal Amount,
-    [StringLength(300)] string? Note);
+    [StringLength(300)] string? Note,
+    /// <summary>The bank or wallet the money went into. Leave empty for the cash box.</summary>
+    Guid? AccountId = null);
 
 public sealed record BuyerPaymentDto(Guid Id, string Buyer, DateOnly Date, decimal Amount, string? Note, string RecordedBy);
 
@@ -101,12 +103,15 @@ public sealed class BuyerService(IAppDbContext db, ICurrentUser currentUser, ICl
         if (!await db.Farms.AnyAsync(f => f.Id == r.FarmId, ct)) return Errors.NotFound("Farm not found.");
         if (r.Date > clock.Today) return Errors.Validation("The date cannot be in the future.");
 
+        if (r.AccountId is { } accountId && !await db.MoneyAccounts.AnyAsync(a => a.Id == accountId && a.FarmId == r.FarmId && a.IsActive, ct))
+            return Errors.Validation("The account does not belong to this farm.");
+
         var (sales, _) = await LoadAsync(r.FarmId, r.Buyer, ct);
         if (sales.Count == 0) return Errors.NotFound("No sales were recorded for that buyer.");
         var canonical = sales.OrderByDescending(s => s.SaleDate).Select(s => s.Buyer).First()!;
 
         var name = await db.Users.AsNoTracking().Where(u => u.Id == currentUser.UserId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct) ?? "";
-        var payment = new BuyerPayment(currentUser.TenantId, r.Id, r.FarmId, canonical, r.Date, r.Amount, r.Note, currentUser.UserId, name);
+        var payment = new BuyerPayment(currentUser.TenantId, r.Id, r.FarmId, canonical, r.Date, r.Amount, r.Note, currentUser.UserId, name, r.AccountId);
         db.BuyerPayments.Add(payment);
         await db.SaveChangesAsync(ct);
         return Result<BuyerPaymentDto>.Success(ToDto(payment));

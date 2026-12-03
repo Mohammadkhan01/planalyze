@@ -28,6 +28,14 @@ public interface IAppDbContext
     DbSet<Employee> Employees { get; }
     DbSet<AttendanceRecord> Attendance { get; }
     DbSet<WagePayment> WagePayments { get; }
+    DbSet<MoneyAccount> MoneyAccounts { get; }
+    DbSet<AccountEntry> AccountEntries { get; }
+    DbSet<SupplierEntry> SupplierEntries { get; }
+    DbSet<Animal> Animals { get; }
+    DbSet<AnimalWeight> AnimalWeights { get; }
+    DbSet<AnimalMilk> AnimalMilks { get; }
+    DbSet<AnimalEvent> AnimalEvents { get; }
+    DbSet<NotificationLog> NotificationLogs { get; }
 
     /// <summary>Stops tracking an entity whose insert failed, so the context stays usable.</summary>
     void Detach(object entity);

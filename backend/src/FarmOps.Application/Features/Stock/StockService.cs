@@ -35,7 +35,10 @@ public sealed record CreateStockMovementRequest(
     Guid? CycleId,
     [StringLength(300)] string? Note,
     [StringLength(120)] string? Supplier,
-    bool RecordAsExpense = true);
+    bool RecordAsExpense = true,
+    /// <summary>How much of the price was paid now. Empty means all of it; the rest is owed to the supplier.</summary>
+    [Range(0, 1_000_000_000)] decimal? PaidNow = null,
+    Guid? AccountId = null);
 
 /// <summary>TotalCost is null for workers.</summary>
 public sealed record StockMovementDto(
@@ -135,6 +138,10 @@ public sealed class StockService(IAppDbContext db, ICurrentUser currentUser, ICl
         if (r.Date < today.AddDays(-BackdateDays)) return Errors.Rule($"Entries can be at most {BackdateDays} days old.");
         if (r.Kind != StockMovementKind.Adjust && r.Quantity <= 0) return Errors.Validation("The quantity must be greater than zero.");
         if (r.Kind != StockMovementKind.In && r.TotalCost is not null) return Errors.Validation("A cost only applies when stock comes in.");
+        if (r.Kind != StockMovementKind.In && (r.PaidNow is not null || r.AccountId is not null)) return Errors.Validation("Payment details only apply when stock is bought.");
+        if (r.PaidNow is { } paid && paid > (r.TotalCost ?? 0)) return Errors.Validation("The amount paid now cannot be more than the price.");
+        if (r.AccountId is { } accountId && !await db.MoneyAccounts.AnyAsync(a => a.Id == accountId && a.FarmId == item.FarmId && a.IsActive, ct))
+            return Errors.Validation("The account does not belong to this farm.");
 
         if (r.CycleId is { } cycleId)
         {
@@ -159,7 +166,8 @@ public sealed class StockService(IAppDbContext db, ICurrentUser currentUser, ICl
                 var expense = new Expense(
                     currentUser.TenantId, move.Id, item.FarmId, ExpenseScope.Farm, null, null, null,
                     ExpenseCategories.Normalize(item.Category.ToString()), ExpenseNature.Operating, AllocationMethod.Equal, r.TotalCost!.Value,
-                    r.Date, r.Date, r.Date, r.Supplier, $"Stock purchase: {r.Quantity:0.###} {item.Unit} {item.Name}");
+                    r.Date, r.Date, r.Date, r.Supplier, $"Stock purchase: {r.Quantity:0.###} {item.Unit} {item.Name}",
+                    onCredit: r.PaidNow is { } now ? r.TotalCost!.Value - now : 0m, accountId: r.AccountId);
                 if (await db.ExistsInAnyTenantAsync<Expense>(expense.Id, ct)) return Errors.Conflict("This id is already in use.");
                 db.Expenses.Add(expense);
                 move.LinkExpense(expense.Id);

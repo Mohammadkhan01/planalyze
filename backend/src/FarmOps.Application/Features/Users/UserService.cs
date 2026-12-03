@@ -15,7 +15,8 @@ public sealed record CreateUserRequest(
 
 public sealed record ResetPasswordRequest([Required, StringLength(128, MinimumLength = 8)] string TemporaryPassword);
 
-public sealed record TeamMemberDto(Guid Id, string Email, string DisplayName, UserRole Role);
+public sealed record TeamMemberDto(
+    Guid Id, string Email, string DisplayName, UserRole Role, string? Phone = null, AlertChannel AlertChannel = AlertChannel.None, string AlertLanguage = "en");
 
 public interface IUserService
 {
@@ -44,7 +45,7 @@ public sealed class UserService(IAppDbContext db, ICurrentUser currentUser, IPas
         await db.Users.AsNoTracking()
             .Where(u => u.TenantId == currentUser.TenantId)
             .OrderBy(u => u.Role).ThenBy(u => u.DisplayName)
-            .Select(u => new TeamMemberDto(u.Id, u.Email, u.DisplayName, u.Role))
+            .Select(u => new TeamMemberDto(u.Id, u.Email, u.DisplayName, u.Role, u.Phone, u.AlertChannel, u.AlertLanguage))
             .ToListAsync(ct);
 
     public async Task<Result<TeamMemberDto>> CreateAsync(CreateUserRequest request, CancellationToken ct)

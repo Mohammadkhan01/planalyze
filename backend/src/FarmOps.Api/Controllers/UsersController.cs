@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FarmOps.Api.Infrastructure;
+using FarmOps.Application.Features.Notifications;
 using FarmOps.Application.Features.Users;
 
 namespace FarmOps.Api.Controllers;
@@ -9,7 +10,7 @@ namespace FarmOps.Api.Controllers;
 [Authorize(Policy = Policies.CanManageUsers)]
 [Route("api/v1/users")]
 [Produces("application/json")]
-public sealed class UsersController(IUserService users) : ControllerBase
+public sealed class UsersController(IUserService users, INotificationService notifications) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<TeamMemberDto>>(StatusCodes.Status200OK)]
@@ -28,4 +29,11 @@ public sealed class UsersController(IUserService users) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(CreateUserRequest request, CancellationToken ct) =>
         this.ToActionResult(await users.CreateAsync(request, ct), u => StatusCode(StatusCodes.Status201Created, u));
+
+    /// <summary>Sets where a team member's daily summary is sent, for example a worker who has no login on their phone.</summary>
+    [HttpPut("{id:guid}/notifications")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetNotifications(Guid id, NotificationSettingsRequest request, CancellationToken ct) =>
+        this.ToActionResult(await notifications.UpdateMemberAsync(id, request, ct));
 }

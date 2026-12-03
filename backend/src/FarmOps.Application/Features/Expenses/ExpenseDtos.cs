@@ -19,7 +19,11 @@ public sealed record CreateExpenseRequest(
     DateOnly? CoverageStart,
     DateOnly? CoverageEnd,
     [StringLength(120)] string? Vendor,
-    [StringLength(500)] string? Note);
+    [StringLength(500)] string? Note,
+    /// <summary>The part of the bill left unpaid. Needs a supplier, and it is what that supplier is then owed.</summary>
+    [Range(0, 1_000_000_000)] decimal? OnCredit = null,
+    /// <summary>The bank or wallet the money was paid from. Leave empty for the cash box.</summary>
+    Guid? AccountId = null);
 
 public sealed record AdjustExpenseRequest(
     Guid? Id,
@@ -32,7 +36,7 @@ public sealed record ExpenseDto(
     Guid? UnitId, string? UnitName, Guid? CycleId, string? CycleName,
     string Category, ExpenseNature Nature, AllocationMethod Method, decimal Amount,
     DateOnly ExpenseDate, DateOnly CoverageStart, DateOnly CoverageEnd,
-    string? Vendor, string? Note, Guid? AdjustsId, int AttachmentCount = 0);
+    string? Vendor, string? Note, Guid? AdjustsId, int AttachmentCount = 0, decimal OnCredit = 0m, Guid? AccountId = null);
 
 public sealed record ExpenseQuery(
     Guid? FarmId = null, DateOnly? From = null, DateOnly? To = null,

@@ -23,6 +23,22 @@ public sealed class User : Entity
     public string PasswordHash { get; private set; } = string.Empty;
     public UserRole Role { get; private set; }
 
+    /// <summary>Where the daily summary is sent, in international form such as +8801712345678.</summary>
+    public string? Phone { get; private set; }
+    public AlertChannel AlertChannel { get; private set; }
+
+    /// <summary>"en" or "bn": the language of the messages sent to this person.</summary>
+    public string AlertLanguage { get; private set; } = "en";
+
+    public void SetAlerts(string? phone, AlertChannel channel, string language)
+    {
+        if (channel != AlertChannel.None && string.IsNullOrWhiteSpace(phone))
+            throw new DomainException("Enter a phone number to receive messages.");
+        Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+        AlertChannel = Phone is null ? AlertChannel.None : channel;
+        AlertLanguage = language is "bn" ? "bn" : "en";
+    }
+
     public int FailedLoginCount { get; private set; }
     public DateTime? LockedUntilUtc { get; private set; }
 

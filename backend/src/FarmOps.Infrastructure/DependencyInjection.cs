@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using FarmOps.Application.Abstractions;
 using FarmOps.Application.Features.Ai;
+using FarmOps.Application.Features.Notifications;
+using FarmOps.Infrastructure.Notifications;
 using FarmOps.Infrastructure.Ai;
 using FarmOps.Infrastructure.Common;
 using FarmOps.Infrastructure.Persistence;
@@ -53,6 +55,16 @@ public static class DependencyInjection
             services.AddSingleton<IBillStorage>(new DiskBillStorage(Path.GetFullPath(string.IsNullOrWhiteSpace(storagePath) ? "App_Data/bills" : storagePath)));
         else
             services.AddSingleton<IBillStorage, DatabaseBillStorage>();
+
+        services.AddOptions<NotificationOptions>().Bind(config.GetSection(NotificationOptions.SectionName));
+        services.AddHttpClient<TwilioMessageSender>(client => client.BaseAddress = new Uri("https://api.twilio.com/"));
+        services.AddScoped<IMessageSender>(sp =>
+            string.Equals(sp.GetRequiredService<IOptions<NotificationOptions>>().Value.Provider, "Twilio", StringComparison.OrdinalIgnoreCase)
+                ? sp.GetRequiredService<TwilioMessageSender>()
+                : new NoMessageSender());
+        services.AddSingleton<AlertDigestRunner>();
+        if (string.Equals(config[$"{NotificationOptions.SectionName}:Provider"], "Twilio", StringComparison.OrdinalIgnoreCase))
+            services.AddHostedService<AlertDigestWorker>();
 
         services.AddExpenseExtractor();
         return services;

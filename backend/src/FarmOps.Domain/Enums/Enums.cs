@@ -27,3 +27,24 @@ public enum StockMovementKind { In = 0, Use = 1, Adjust = 2 }
 public enum AttendanceStatus { Absent = 0, HalfDay = 1, Present = 2 }
 
 public enum WagePaymentKind { Salary = 0, Advance = 1 }
+
+public enum MoneyAccountKind { Cash = 0, Bank = 1, MobileBanking = 2 }
+
+/// <summary>Money moved by hand in the cash book. Sales, expenses and payments show up in it by themselves.</summary>
+public enum AccountEntryKind { OwnerIn = 0, OwnerOut = 1, Transfer = 2, OtherIn = 3, OtherOut = 4 }
+
+public enum SupplierEntryKind { Payment = 0, OpeningBalance = 1 }
+
+public enum AnimalSex { Female = 0, Male = 1 }
+
+public enum AnimalStatus { Active = 0, Sold = 1, Dead = 2 }
+
+public enum AnimalPurpose { Fattening = 0, Dairy = 1, Breeding = 2 }
+
+public enum AnimalEventKind { Breeding = 0, Calving = 1, Note = 2 }
+
+public enum MilkSession { Morning = 0, Evening = 1 }
+
+public enum AlertChannel { None = 0, Sms = 1, WhatsApp = 2 }
+
+public enum NotificationStatus { Pending = 0, Sent = 1, Failed = 2, Skipped = 3 }

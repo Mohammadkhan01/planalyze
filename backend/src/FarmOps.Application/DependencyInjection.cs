@@ -3,9 +3,12 @@ using FarmOps.Application.Auth;
 using FarmOps.Application.Features.Ai;
 using FarmOps.Application.Features.Buyers;
 using FarmOps.Application.Features.Livestock;
+using FarmOps.Application.Features.Notifications;
 using FarmOps.Application.Features.Stock;
 using FarmOps.Application.Features.Wages;
+using FarmOps.Application.Features.Accounts;
 using FarmOps.Application.Features.Alerts;
+using FarmOps.Application.Features.Animals;
 using FarmOps.Application.Features.Exports;
 using FarmOps.Application.Features.Collections;
 using FarmOps.Application.Features.Routine;
@@ -30,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IExpenseAttachmentService, ExpenseAttachmentService>();
         services.AddScoped<ISaleService, SaleService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IPerformanceService, PerformanceService>();
         services.AddScoped<IAiService, AiService>();
         services.AddScoped<IRoutineService, RoutineService>();
         services.AddScoped<ICollectionService, CollectionService>();
@@ -39,6 +43,10 @@ public static class DependencyInjection
         services.AddScoped<IWageService, WageService>();
         services.AddScoped<IAlertService, AlertService>();
         services.AddScoped<IExportService, ExportService>();
+        services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IAnimalService, AnimalService>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<ICashBookService, CashBookService>();
         return services;
     }
 }

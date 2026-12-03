@@ -26,6 +26,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
         b.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
         b.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Phone).HasMaxLength(20);
+        b.Property(x => x.AlertChannel).HasConversion<string>().HasMaxLength(10).HasDefaultValue(FarmOps.Domain.Enums.AlertChannel.None);
+        b.Property(x => x.AlertLanguage).HasMaxLength(2).HasDefaultValue("en");
         b.HasIndex(x => x.Email).IsUnique();
         b.HasIndex(x => x.TenantId);
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
@@ -103,8 +106,11 @@ internal sealed class ExpenseConfiguration : IEntityTypeConfiguration<Expense>
         b.Property(x => x.Amount).HasPrecision(14, 2);
         b.Property(x => x.Vendor).HasMaxLength(120);
         b.Property(x => x.Note).HasMaxLength(500);
+        b.Property(x => x.OnCredit).HasPrecision(14, 2).HasDefaultValue(0m);
 
         b.HasIndex(x => new { x.TenantId, x.FarmId, x.ExpenseDate });
+        b.HasIndex(x => new { x.TenantId, x.FarmId, x.Vendor });
+        b.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.TenantId, x.FarmId, x.CoverageStart, x.CoverageEnd });
 
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
@@ -201,6 +207,7 @@ internal sealed class BuyerPaymentConfiguration : IEntityTypeConfiguration<Buyer
         b.HasIndex(x => new { x.TenantId, x.FarmId, x.Buyer });
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -334,5 +341,162 @@ internal sealed class WagePaymentConfiguration : IEntityTypeConfiguration<WagePa
         b.HasIndex(x => new { x.TenantId, x.EmployeeId, x.PaymentDate });
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class MoneyAccountConfiguration : IEntityTypeConfiguration<MoneyAccount>
+{
+    public void Configure(EntityTypeBuilder<MoneyAccount> b)
+    {
+        b.ToTable("MoneyAccounts");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Name).HasMaxLength(80).IsRequired();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.OpeningBalance).HasPrecision(14, 2);
+        b.HasIndex(x => new { x.TenantId, x.FarmId });
+
+        // One cash box per farm, enforced by the database as well as the service.
+        b.HasIndex(x => new { x.TenantId, x.FarmId, x.IsDefault }).IsUnique().HasFilter("[IsDefault] = 1");
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AccountEntryConfiguration : IEntityTypeConfiguration<AccountEntry>
+{
+    public void Configure(EntityTypeBuilder<AccountEntry> b)
+    {
+        b.ToTable("AccountEntries");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Amount).HasPrecision(14, 2);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.FarmId, x.EntryDate });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.ToAccountId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SupplierEntryConfiguration : IEntityTypeConfiguration<SupplierEntry>
+{
+    public void Configure(EntityTypeBuilder<SupplierEntry> b)
+    {
+        b.ToTable("SupplierEntries");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Supplier).HasMaxLength(120).IsRequired();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Amount).HasPrecision(14, 2);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.FarmId, x.Supplier });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AnimalConfiguration : IEntityTypeConfiguration<Animal>
+{
+    public void Configure(EntityTypeBuilder<Animal> b)
+    {
+        b.ToTable("Animals");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Species).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Sex).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Purpose).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Tag).HasMaxLength(30).IsRequired();
+        b.Property(x => x.Name).HasMaxLength(60);
+        b.Property(x => x.Breed).HasMaxLength(60);
+        b.Property(x => x.SireText).HasMaxLength(80);
+        b.Property(x => x.DamText).HasMaxLength(80);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.Property(x => x.PurchasePrice).HasPrecision(14, 2);
+        b.Property(x => x.TargetPrice).HasPrecision(14, 2);
+        b.Property(x => x.ExitPrice).HasPrecision(14, 2);
+        b.HasIndex(x => new { x.TenantId, x.FarmId, x.Status });
+        b.HasIndex(x => new { x.TenantId, x.FarmId, x.Tag });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Farm>().WithMany().HasForeignKey(x => x.FarmId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ProductionCycle>().WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Animal>().WithMany().HasForeignKey(x => x.SireId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Animal>().WithMany().HasForeignKey(x => x.DamId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AnimalWeightConfiguration : IEntityTypeConfiguration<AnimalWeight>
+{
+    public void Configure(EntityTypeBuilder<AnimalWeight> b)
+    {
+        b.ToTable("AnimalWeights");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kg).HasPrecision(7, 2);
+        b.Property(x => x.Note).HasMaxLength(200);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.AnimalId, x.WeighDate });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Animal>().WithMany().HasForeignKey(x => x.AnimalId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AnimalMilkConfiguration : IEntityTypeConfiguration<AnimalMilk>
+{
+    public void Configure(EntityTypeBuilder<AnimalMilk> b)
+    {
+        b.ToTable("AnimalMilk");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Session).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Litres).HasPrecision(6, 2);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.AnimalId, x.MilkDate, x.Session }).IsUnique();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Animal>().WithMany().HasForeignKey(x => x.AnimalId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class AnimalEventConfiguration : IEntityTypeConfiguration<AnimalEvent>
+{
+    public void Configure(EntityTypeBuilder<AnimalEvent> b)
+    {
+        b.ToTable("AnimalEvents");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Detail).HasMaxLength(100);
+        b.Property(x => x.Method).HasMaxLength(30);
+        b.Property(x => x.Note).HasMaxLength(300);
+        b.Property(x => x.RecordedByName).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => new { x.TenantId, x.AnimalId, x.EventDate });
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Animal>().WithMany().HasForeignKey(x => x.AnimalId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class NotificationLogConfiguration : IEntityTypeConfiguration<NotificationLog>
+{
+    public void Configure(EntityTypeBuilder<NotificationLog> b)
+    {
+        b.ToTable("NotificationLogs");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Kind).HasMaxLength(20).IsRequired();
+        b.Property(x => x.Channel).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(10);
+        b.Property(x => x.Detail).HasMaxLength(300);
+        b.HasIndex(x => new { x.TenantId, x.UserId, x.Date, x.Kind });
+
+        // One daily summary per person per day, enforced by the database so two running copies cannot both send it.
+        b.HasIndex(x => new { x.UserId, x.Date }).IsUnique().HasFilter("[Kind] = 'digest'");
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

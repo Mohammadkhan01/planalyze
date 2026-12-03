@@ -14,7 +14,7 @@ public sealed class Expense : TenantEntity
         Guid tenantId, Guid? id, Guid farmId, ExpenseScope scope, EnterpriseType? enterprise, Guid? unitId, Guid? cycleId,
         string category, ExpenseNature nature, AllocationMethod method, decimal amount,
         DateOnly expenseDate, DateOnly coverageStart, DateOnly coverageEnd,
-        string? vendor, string? note, Guid? adjustsId = null) : base(tenantId)
+        string? vendor, string? note, Guid? adjustsId = null, decimal onCredit = 0m, Guid? accountId = null) : base(tenantId)
     {
         if (id is { } given) Id = given;
 
@@ -23,6 +23,9 @@ public sealed class Expense : TenantEntity
         if (!Money.HasValidScale(amount)) throw new DomainException("Amount can have at most 2 decimal places.");
         if (coverageEnd < coverageStart) throw new DomainException("Coverage end cannot be before coverage start.");
         if (string.IsNullOrWhiteSpace(category)) throw new DomainException("Category is required.");
+        if (onCredit != 0 && (amount <= 0 || onCredit < 0 || onCredit > amount || !Money.HasValidScale(onCredit)))
+            throw new DomainException("The amount left unpaid must be between zero and the amount, with at most 2 decimal places.");
+        if (onCredit > 0 && string.IsNullOrWhiteSpace(vendor)) throw new DomainException("Enter the supplier's name to buy on credit.");
 
         switch (scope)
         {
@@ -49,6 +52,8 @@ public sealed class Expense : TenantEntity
         Vendor = string.IsNullOrWhiteSpace(vendor) ? null : vendor.Trim();
         Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         AdjustsId = adjustsId;
+        OnCredit = onCredit;
+        AccountId = accountId;
     }
 
     public Guid FarmId { get; private set; }
@@ -70,7 +75,13 @@ public sealed class Expense : TenantEntity
     public string? Note { get; private set; }
     public Guid? AdjustsId { get; private set; }
 
+    /// <summary>The part of the bill not paid on the day. It is what the supplier is owed until later payments cover it.</summary>
+    public decimal OnCredit { get; private set; }
+
+    /// <summary>Where the money came from. Empty means the cash box.</summary>
+    public Guid? AccountId { get; private set; }
+
     public Expense CreateAdjustment(decimal delta, string? note, Guid? id = null) =>
         new(TenantId, id, FarmId, Scope, Enterprise, UnitId, CycleId, Category, Nature, Method, delta,
-            ExpenseDate, CoverageStart, CoverageEnd, Vendor, note, adjustsId: AdjustsId ?? Id);
+            ExpenseDate, CoverageStart, CoverageEnd, Vendor, note, adjustsId: AdjustsId ?? Id, accountId: AccountId);
 }
