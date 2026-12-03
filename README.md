@@ -17,6 +17,11 @@ ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone compo
 - **Stock**: feed, medicine and supplies. Record what you buy (with its cost, which becomes a farm expense) and what you use (optionally for one cycle), and see what is left and what is running low. Workers can record use but never see costs.
 - **Wages**: workers and their daily pay, a daily attendance sheet (present, half day, absent), what each has earned and been paid, and a printable statement. Paying wages adds a Labor expense on the payment date. Owners and Managers only.
 - **Needs attention**: on the dashboard and the daily routine, a short list of what needs a look today: a missed routine job, stock running low, unusual deaths, a cycle past its end date, a buyer who owes money and has gone quiet, and wages owed. Workers see only the routine and stock items.
+- **Batch performance**: for every batch, the death rate, feed conversion (kg of feed per kg of meat), and what each kg, egg or litre cost you, all costs included, next to what it sold for. Feed counts only when it was recorded in kg, and the page says so when some was not.
+- **Suppliers and the cash and bank book**: record an expense or stock purchase with the part still unpaid and the supplier shows what you owe, with a statement and a place to record payments (and money you owed before using the app). The cash book shows cash, bank and bKash/Nagad accounts, builds itself from sales, expenses, wages and payments, and lets you add owner money in or out and transfers between accounts.
+- **Animals**: a record for each cow and goat with breed, parents (in the herd or typed in), weight log with a chart, milk per cow, breeding and calving (calves join the herd linked to their mother), and sold or died. A milk sheet takes the litres of every cow for one milking in one go.
+- **Eid sale planner**: for fattening animals, projects the weight at the sale date from each animal's own weighings (or an assumed gain), then the expected price, cost so far and profit. Animals without a price or cost are left out of the totals and the page says how many.
+- **Alerts on the phone**: a short morning summary by SMS or WhatsApp, so nobody has to open the app. Each person sets their own number and language (an owner can set it for the team). Workers never get money alerts. Off until a provider is configured (see Configuration).
 - **Exports and printing**: CSV downloads for expenses, sales, collections, buyers (with a statement per buyer), stock and wages; buyer and wage statements print (save as PDF from the browser's print dialog).
 - **Similar buyer names**: Buyers shows names that look like the same person ("Rahim", "Rahim Bepary", "Haji Rahim") and combines them into one account when you confirm.
 - **Works offline**: ticks, collections, buyer payments, livestock events, stock entries and attendance made without a connection are kept on the phone and sent when it is back, once each. A banner shows what is waiting and what the server turned down.
@@ -91,6 +96,10 @@ The web app is on http://localhost:8281. The API applies the EF Core migration t
 | `Seed:Demo` | Seed the demo business at startup | on in Development only |
 | `Cors:AllowedOrigins` | Allowed browser origins (not needed behind the proxy) | `[]` |
 | `RateLimiting:AuthPerMinute` / `AiPerMinute` | Rate limits | 10 / 20 |
+| `Notifications:Provider` | `None` (nothing is sent) or `Twilio` (SMS and WhatsApp) | `None` |
+| `Notifications:Twilio:AccountSid` / `AuthToken` / `FromSms` / `FromWhatsApp` | Twilio credentials and sender numbers. Set them as environment variables on the server, never in the repository | empty |
+| `Notifications:DigestHour` / `DigestLastHour` | Farm-local hours between which the morning summary is sent (a summary that cannot be sent by the last hour is dropped for the day) | 7 / 21 |
+| `Notifications:DefaultCountryCode` | Added to numbers typed with a leading zero | `+880` |
 | `Swagger:Enabled` | Serve Swagger UI | on in Development only |
 
 Use `dotnet user-secrets` or environment variables (`Ai__ApiKey=...`) for secrets; never commit them. To enable a real model:
@@ -142,6 +151,16 @@ All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` 
 | GET / POST / DELETE | `/livestock/events`, `/livestock/summary` | read: any, write: any (delete: Owner, Manager) | Births, deaths, sales and head count |
 | GET / POST / PUT / DELETE | `/stock/items`, `/stock/movements` | any (costs and item setup: Owner, Manager) | Stock items and what came in, went out or was corrected |
 | GET / POST / PUT / DELETE | `/wages/employees`, `/wages/attendance`, `/wages/payments`, `/wages/employees/{id}/statement` | Owner, Manager | Workers, attendance, wage payments |
+| GET | `/reports/batch-performance?farmId=` | Owner, Manager | Death rate, feed conversion and cost per kg, egg or litre for every batch |
+| GET / POST | `/suppliers`, `/suppliers/statement`, `/suppliers/payments`, `/suppliers/opening` | Owner, Manager | What you owe each supplier, statement, payments and opening balances |
+| GET / POST / PUT / DELETE | `/cashbook`, `/cashbook/accounts`, `/cashbook/entries` | Owner, Manager | Cash and bank book, accounts, owner money in or out and transfers |
+| GET / POST / PUT | `/animals`, `/animals/{id}` | read and create: any, edit: Owner, Manager | Animal records |
+| POST / DELETE | `/animals/{id}/weights`, `/animals/weights/{id}` | any (delete: Owner, Manager, last 7 days) | Weight log |
+| POST / GET | `/animals/{id}/milk`, `/animals/milk-batch`, `/animals/milk-sheet` | any | Milk per cow and the milk sheet |
+| POST | `/animals/{id}/events`, `/animals/{id}/exit` | any (prices: Owner, Manager) | Breeding, calving and notes; sold or died |
+| GET | `/animals/eid-plan?farmId=&targetDate=&pricePerKg=&dailyGainKg=&wantedKg=` | Owner, Manager | Eid sale planner |
+| GET / PUT / POST | `/notifications/settings`, `/notifications/test` | any | Your phone, channel and language; send yourself a test |
+| PUT | `/users/{id}/notifications` | Owner | Set a team member's phone, channel and language |
 | GET | `/alerts?farmId=` | any (finance items hidden from Workers) | What needs attention today |
 | GET | `/exports/{expenses,sales,collections,buyers,buyers/statement,stock,wages}` | Owner, Manager | CSV downloads |
 | GET | `/health`, `/health/live`, `/health/ready` | public | Liveness, and readiness with a database check |

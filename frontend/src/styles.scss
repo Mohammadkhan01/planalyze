@@ -70,7 +70,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   &.ai { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
 }
 
-.field { display: grid; gap: 6px; label { font-weight: 550; font-size: 13px; } }
+.field { display: grid; gap: 6px; align-content: start; label { font-weight: 550; font-size: 13px; } }
 
 .input, select.input, textarea.input {
   width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border);

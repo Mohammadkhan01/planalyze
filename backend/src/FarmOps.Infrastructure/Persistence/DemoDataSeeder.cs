@@ -29,7 +29,8 @@ public static class DemoDataSeeder
         DateOnly Ago(int days) => today.AddDays(-days);
 
         db.Tenants.Add(tenant);
-        db.Users.Add(new User(tenant.Id, DemoEmail, "Huzaif", passwords.Hash(DemoPassword), UserRole.Owner));
+        var owner = new User(tenant.Id, DemoEmail, "Huzaif", passwords.Hash(DemoPassword), UserRole.Owner);
+        db.Users.Add(owner);
         db.Users.Add(new User(tenant.Id, "manager@farmops.local", "Manha", passwords.Hash(DemoPassword), UserRole.Manager));
         var worker = new User(tenant.Id, "worker@farmops.local", "Farm Worker", passwords.Hash(DemoPassword), UserRole.Worker);
         db.Users.Add(worker);
@@ -191,7 +192,77 @@ public static class DemoDataSeeder
         db.WagePayments.Add(new WagePayment(tenant.Id, null, abdul.Id, Ago(1), 7000, WagePaymentKind.Salary, "Two weeks"));
         db.WagePayments.Add(new WagePayment(tenant.Id, null, jahid.Id, Ago(10), 1000, WagePaymentKind.Advance, "Advance for family"));
 
+        SeedAnimalsAndAccounts(db, tenant.Id, farm.Id, owner, worker, cattle, Ago);
+
         await db.SaveChangesAsync(ct);
+    }
+
+    private static void SeedAnimalsAndAccounts(
+        AppDbContext db, Guid tenantId, Guid farmId, User owner, User worker, ProductionCycle dairyCycle, Func<int, DateOnly> ago)
+    {
+        var fatteningShed = new ProductionUnit(tenantId, farmId, "Fattening shed", UnitType.Herd, 25);
+        var eidBulls = new ProductionCycle(tenantId, farmId, fatteningShed.Id, EnterpriseType.Cattle, "Eid fattening bulls", ago(95), 3);
+        eidBulls.SetForecast(ago(-60), 420000);
+        db.Units.Add(fatteningShed);
+        db.Cycles.Add(eidBulls);
+
+        Animal Cow(string tag, string? name, AnimalSex sex, string? breed, int ageDays, AnimalPurpose purpose, Guid? cycle,
+            Guid? sire = null, Guid? dam = null, string? sireText = null, string? damText = null, decimal? bought = null, decimal? target = null) =>
+            new(tenantId, null, farmId, EnterpriseType.Cattle,
+                new AnimalProfile(tag, name, sex, breed, ago(ageDays), purpose, sire, dam, sireText, damText,
+                    bought is null ? null : ago(ageDays > 400 ? 400 : ageDays), bought, target, cycle, null));
+
+        var lali = Cow("C-01", "Lali", AnimalSex.Female, "Holstein cross", 1500, AnimalPurpose.Dairy, dairyCycle.Id, sireText: "Local bull");
+        var moti = Cow("C-02", "Moti", AnimalSex.Female, "Sahiwal cross", 1300, AnimalPurpose.Dairy, dairyCycle.Id, damText: "Lali's mother");
+        var kali = Cow("C-03", "Kali", AnimalSex.Female, "Holstein cross", 1100, AnimalPurpose.Dairy, dairyCycle.Id, dam: lali.Id, sireText: "AI straw, Holstein");
+        var calf = Cow("C-04", null, AnimalSex.Female, "Sahiwal cross", 40, AnimalPurpose.Dairy, dairyCycle.Id, dam: moti.Id, sireText: "AI straw, Sahiwal");
+        var bull1 = Cow("B-01", "Raja", AnimalSex.Male, "Local", 700, AnimalPurpose.Fattening, eidBulls.Id, bought: 90000, target: 190000);
+        var bull2 = Cow("B-02", "Shona", AnimalSex.Male, "Brahman cross", 760, AnimalPurpose.Fattening, eidBulls.Id, bought: 105000, target: 220000);
+        var bull3 = Cow("B-03", null, AnimalSex.Male, "Local", 650, AnimalPurpose.Fattening, eidBulls.Id, bought: 85000);
+        db.Animals.AddRange(lali, moti, kali, calf, bull1, bull2, bull3);
+
+        void Weigh(Animal a, int daysAgo, decimal kg) =>
+            db.AnimalWeights.Add(new AnimalWeight(tenantId, null, a.Id, ago(daysAgo), kg, null, worker.Id, worker.DisplayName));
+        foreach (var (animal, start) in new[] { (bull1, 285m), (bull2, 310m), (bull3, 270m) })
+        {
+            Weigh(animal, 90, start);
+            Weigh(animal, 60, start + 24);
+            Weigh(animal, 30, start + 51);
+            Weigh(animal, 4, start + (animal == bull3 ? 52 : 82));
+        }
+        Weigh(lali, 20, 410);
+        Weigh(moti, 20, 385);
+        Weigh(calf, 38, 28);
+        Weigh(calf, 3, 52);
+
+        var litresMorning = new[] { (lali, 7.5m), (moti, 6m), (kali, 5m) };
+        for (var d = 0; d < 7; d++)
+        foreach (var (cow, litres) in litresMorning)
+        {
+            var wobble = (d % 3 - 1) * 0.5m;
+            db.AnimalMilks.Add(new AnimalMilk(tenantId, null, cow.Id, ago(d), MilkSession.Morning, litres + wobble, worker.Id, worker.DisplayName));
+            db.AnimalMilks.Add(new AnimalMilk(tenantId, null, cow.Id, ago(d), MilkSession.Evening, litres - 1.5m + wobble, worker.Id, worker.DisplayName));
+        }
+
+        db.AnimalEvents.AddRange(
+            new AnimalEvent(tenantId, null, moti.Id, ago(40), AnimalEventKind.Calving, null, null, 1, null, "Healthy heifer calf", worker.Id, worker.DisplayName),
+            new AnimalEvent(tenantId, null, kali.Id, ago(270), AnimalEventKind.Breeding, "AI straw, Holstein", "AI", null, ago(270).AddDays(283), null, owner.Id, owner.DisplayName),
+            new AnimalEvent(tenantId, null, lali.Id, ago(30), AnimalEventKind.Breeding, "Local bull", "Natural", null, ago(30).AddDays(283), null, owner.Id, owner.DisplayName));
+
+        var bkash = new MoneyAccount(tenantId, null, farmId, "bKash (business)", MoneyAccountKind.MobileBanking, 20000, ago(60));
+        var bank = new MoneyAccount(tenantId, null, farmId, "Islami Bank", MoneyAccountKind.Bank, 150000, ago(60));
+        var cashBox = new MoneyAccount(tenantId, null, farmId, "Cash in hand", MoneyAccountKind.Cash, 120000, ago(120), isDefault: true);
+        db.MoneyAccounts.AddRange(cashBox, bkash, bank);
+        db.AccountEntries.AddRange(
+            new AccountEntry(tenantId, null, farmId, bank.Id, bkash.Id, ago(25), AccountEntryKind.Transfer, 30000, "Keep some in bKash for small payments", owner.Id, owner.DisplayName),
+            new AccountEntry(tenantId, null, farmId, bank.Id, null, ago(14), AccountEntryKind.OwnerIn, 50000, "Owner put in money", owner.Id, owner.DisplayName));
+
+        db.Expenses.Add(new Expense(
+            tenantId, null, farmId, ExpenseScope.Cycle, null, null, eidBulls.Id, "Feed", ExpenseNature.Operating, AllocationMethod.Equal, 45000,
+            ago(20), ago(20), ago(20), "Mamun Feed Store", "Fattening feed, part on credit", onCredit: 15000, accountId: bank.Id));
+        db.SupplierEntries.AddRange(
+            new SupplierEntry(tenantId, null, farmId, "Mamun Feed Store", ago(6), SupplierEntryKind.Payment, 5000, bkash.Id, "Part payment", owner.Id, owner.DisplayName),
+            new SupplierEntry(tenantId, null, farmId, "Dr. Karim", ago(60), SupplierEntryKind.OpeningBalance, 2500, null, "Owed before using the app", owner.Id, owner.DisplayName));
     }
 
     private sealed class SeedUser(Guid tenantId) : ICurrentUser

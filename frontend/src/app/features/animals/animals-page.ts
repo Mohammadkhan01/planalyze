@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api-error';
-import { ageParts } from '../../core/animal-format';
+import { ageParts, ageText } from '../../core/animal-format';
 import { AuthService } from '../../core/auth.service';
 import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
@@ -66,10 +66,7 @@ export class AnimalsPage {
   }
 
   protected age(a: AnimalListItem): string {
-    const parts = ageParts(a.ageMonths);
-    if (!parts) return '-';
-    if (parts.unit === 'under-month') return this.i18n.t('Under 1 month');
-    return this.i18n.t(parts.unit === 'months' ? '{n} months' : '{n} years', { n: plain(parts.n) });
+    return ageText(ageParts(a.ageMonths), (k, v) => this.i18n.t(k, v));
   }
 
   protected sexLabel(a: AnimalListItem): string {

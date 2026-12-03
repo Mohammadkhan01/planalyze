@@ -44,3 +44,12 @@ export function chartPoints(values: { date: string; kg: number }[], width: numbe
     })
     .join(' ');
 }
+
+/** Words an age such as "7 months" or "3 years" through the translator. */
+export function ageText(parts: ReturnType<typeof ageParts>, t: (key: string, values?: Record<string, string | number>) => string): string {
+  if (!parts) return '-';
+  if (parts.unit === 'under-month') return t('Under 1 month');
+  const n = parts.n;
+  if (parts.unit === 'months') return t(parts.n === 1 ? '{n} month' : '{n} months', { n });
+  return t(parts.n === 1 ? '{n} year' : '{n} years', { n });
+}

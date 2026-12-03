@@ -78,9 +78,26 @@ Isolation is enforced in the application layer and covered by cross-tenant integ
 - **Stock** (`StockItem`, `StockMovement`): the balance is the sum of movements (In, Use, Correction), never a stored number, so history can always be explained. An In with a cost books a Farm-scope `Expense` in the same transaction, so spending shows up once. Workers can record Use only, and cost fields are not returned to them.
 - **Wages** (`Employee`, `AttendanceRecord`, `WagePayment`): attendance stores the day's rate at the time (Present counts 1, HalfDay 0.5), so a later pay change does not rewrite old days. Earned minus paid is what is owed. A payment books a Labor expense on its date unless the owner opts out. All of it is finance-only.
 
+## Suppliers and the cash and bank book
+
+- **Credit purchases**: an expense (or a stock purchase) can carry `OnCredit`, the part not yet paid. The expense keeps the full amount, so profit counts the cost on the day it was incurred, and the supplier is the expense's `Vendor`. Payments and opening balances are `SupplierEntry` rows. What is owed is credit plus opening balance minus payments, per supplier name, and a payment above that is refused.
+- **Cash book**: nothing is entered twice. The book is computed on read from money that moved elsewhere (sales paid on the day, buyer payments, expenses paid now, wages, supplier payments) plus manual `AccountEntry` rows (owner money in or out, transfers, other). Anything that names no account counts as cash. The default "Cash in hand" account is created on first use and starts at the oldest money record. Each account has an opening balance and date, and a balance is never stored.
+
+## Batch performance
+
+`PerformanceService` reads the same cost and sales data as the P&L and adds the livestock log and stock movements. Death rate is deaths over the animals started plus received. Feed conversion is feed used (stock movements in kg for the cycle) over meat sold (kg) or weight gained when animals are tracked; if feed was recorded in other units the figure is withheld and the page says so, because a wrong ratio is worse than none. Cost per kg, egg or litre divides all cost, including the cycle's share of shared bills, by what came out.
+
+## Animals and the Eid planner
+
+`Animal` is the detail behind a batch's head count. Linking an animal to a batch keeps the livestock log and sales consistent: calving adds births, an exit adds a death or a sale (with the buyer's balance), and the head count never goes below zero. Weights, milk (one figure per animal, day and session) and events are append-only apart from short-window deletes by an owner or manager. The Eid plan is a straight-line estimate: daily gain is taken from the first and last weighings when they are at least 7 days apart, otherwise from the assumed gain in the request. A row counts toward the totals only when it has both an expected price (the animal's own target, or price per kg times projected weight) and a cost (purchase price plus its share of the batch cost); the rest are listed but not totalled. It is a planning aid, not a promise.
+
+## Alerts by SMS or WhatsApp
+
+`AlertService` already produces facts. `AlertDigestRunner` turns them into one message per person per day through `IMessageSender`, in that person's language, and records a `NotificationLog` row. The row doubles as the lock: a unique index on user and day means two servers cannot both send, a failed send is retried up to three times, and a stale pending row is retryable after 15 minutes. Nothing is sent before `DigestHour` or after `DigestLastHour` (farm-local), and a day with nothing to say is logged as skipped. Workers never receive money alerts. The Twilio sender and the background worker are only registered when `Notifications:Provider=Twilio`; without it the app behaves as before and the settings screen says messages are not switched on. Credentials come from configuration, never from the database or the browser. Delivery has been tested against a fake HTTP handler for the request shape, not against a live Twilio account.
+
 ## Alerts
 
-`GET /alerts` returns facts, not sentences: `{ kind, severity, subject, detail, amount, days, link }`. The browser words them in the reader's language. Kinds: missed routine job, low stock, high mortality (3% in 14 days warns, 8% is critical, with at least two deaths), cycle past its end date, buyer who owes and has not paid for 7 or more days (30 is critical), and wages owed beyond a week of pay. Finance-only kinds are filtered out for Workers on the server.
+`GET /alerts` returns facts, not sentences: `{ kind, severity, subject, detail, amount, days, link }`. The browser words them in the reader's language. Kinds: missed routine job, low stock, high mortality (3% in 14 days warns, 8% is critical, with at least two deaths), cycle past its end date, buyer who owes and has not paid for 7 or more days (30 is critical), wages owed beyond a week of pay, a supplier you owe and have not paid for 30 days (60 is critical), a cow due to calve within 14 days, and animals not weighed for over 30 days. Finance-only kinds are filtered out for Workers on the server.
 
 ## Buyers, names and exports
 
@@ -169,7 +186,8 @@ SQL Server is the target (`InitialCreate` migration, applied at startup). Develo
 
 Still open, and worth knowing before relying on it:
 
-- SQL Server, the Docker compose file and row-level security have not been run by the author; CI is written to do it, and has not been seen to run.
+- The whole test suite (migrations and row-level security included) has been run against SQL Server 2022 in Docker; the CI workflow is written to do the same and has not been seen to run on a real runner.
+- SMS and WhatsApp delivery has not been tried against a live Twilio account.
 - OCR accuracy on real-world receipts (crumpled, tilted, handwritten) is unmeasured.
 - Offline behaviour is covered by unit tests and was exercised in a real browser with a production build (cold start offline, queued tick sent on reconnect), but it is not an automated test in the repository.
 - Buyers are still identified by typed name (with duplicate detection), not by an id.

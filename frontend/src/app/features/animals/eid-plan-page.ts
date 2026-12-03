@@ -34,7 +34,8 @@ const FLAGS: Record<EidPlanRow['flag'], { text: string; tone: string }> = {
       @if (error(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
 
       <section class="card panel">
-        <form [formGroup]="form" class="form-grid" (ngSubmit)="reload()" novalidate>
+        <form [formGroup]="form" class="stack" (ngSubmit)="reload()" novalidate>
+          <div class="form-grid">
           <div class="field"><label for="ep-date">{{ 'Sale date' | t }}</label><input id="ep-date" type="date" class="input" formControlName="targetDate" [min]="today()" /></div>
           <div class="field">
             <label for="ep-price">{{ 'Price per kg (optional)' | t }}</label>
@@ -50,7 +51,8 @@ const FLAGS: Record<EidPlanRow['flag'], { text: string; tone: string }> = {
             <label for="ep-want">{{ 'Weight you want to sell at, kg (optional)' | t }}</label>
             <input id="ep-want" type="number" inputmode="decimal" min="0" step="any" class="input" formControlName="wantedKg" />
           </div>
-          <div class="field"><button type="submit" class="btn primary">{{ 'Update plan' | t }}</button></div>
+          </div>
+          <div class="row"><button type="submit" class="btn primary">{{ 'Update plan' | t }}</button></div>
         </form>
       </section>
 

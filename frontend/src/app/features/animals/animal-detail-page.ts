@@ -4,13 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable, map } from 'rxjs';
 import { describeError } from '../../core/api-error';
-import { addDays, ageParts, chartPoints, gestationDays } from '../../core/animal-format';
+import { addDays, ageParts, ageText, chartPoints, gestationDays } from '../../core/animal-format';
 import { AuthService } from '../../core/auth.service';
 import { FarmApi } from '../../core/farm-api.service';
 import { FarmContext } from '../../core/farm-context.service';
 import { newId, niceDate, plain, taka, today } from '../../core/format';
 import { I18n } from '../../core/i18n.service';
-import { AnimalDetail, AnimalEventKind, AnimalListItem, AnimalStatus, MilkSession, isQueued } from '../../core/models';
+import { AnimalDetail, AnimalEvent, AnimalEventKind, AnimalListItem, AnimalStatus, MilkSession, isQueued } from '../../core/models';
 import { OfflineQueue } from '../../core/offline-queue.service';
 import { TPipe } from '../../core/t.pipe';
 import { AnimalFormDialog } from './animal-form-dialog';
@@ -106,10 +106,7 @@ export class AnimalDetailPage {
   }
 
   protected age(): string {
-    const parts = ageParts(this.animal()?.summary.ageMonths);
-    if (!parts) return '-';
-    if (parts.unit === 'under-month') return this.i18n.t('Under 1 month');
-    return this.i18n.t(parts.unit === 'months' ? '{n} months' : '{n} years', { n: plain(parts.n) });
+    return ageText(ageParts(this.animal()?.summary.ageMonths), (k, v) => this.i18n.t(k, v));
   }
 
   protected purposeLabel(p: string): string {
@@ -122,6 +119,16 @@ export class AnimalDetailPage {
 
   protected eventTitle(kind: AnimalEventKind): string {
     return { Breeding: 'Bred', Calving: 'Calved', Note: 'Note' }[kind];
+  }
+
+  protected eventText(e: AnimalEvent): string {
+    const parts: string[] = [];
+    if (e.detail) parts.push(e.detail);
+    if (e.method) parts.push(e.method === 'AI' ? this.i18n.t('Artificial insemination') : e.method === 'Natural' ? this.i18n.t('Natural service') : e.method);
+    if (e.expectedCalving) parts.push(`${this.i18n.t('Due')} ${niceDate(e.expectedCalving)}`);
+    if (e.calves) parts.push(this.i18n.t('{n} born', { n: e.calves }));
+    if (e.note) parts.push(e.note);
+    return parts.join(' · ');
   }
 
   protected open(which: Dialog): void {

@@ -139,13 +139,7 @@
             <li>
               <strong>{{ eventTitle(e.kind) | t }}</strong>
               <span class="muted small">{{ niceDate(e.date) }} · {{ e.recordedBy }}</span>
-              <span>
-                @if (e.detail) { {{ e.detail }} }
-                @if (e.method) { ({{ e.method }}) }
-                @if (e.expectedCalving) { · {{ 'Due' | t }} {{ niceDate(e.expectedCalving) }} }
-                @if (e.calves) { · {{ i18n.t('{n} born', { n: plain(e.calves) }) }} }
-                @if (e.note) { · {{ e.note }} }
-              </span>
+              <span>{{ eventText(e) }}</span>
             </li>
           }
         </ul>
