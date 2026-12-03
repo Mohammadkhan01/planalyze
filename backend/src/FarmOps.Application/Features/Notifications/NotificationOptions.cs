@@ -4,7 +4,7 @@ public sealed class NotificationOptions
 {
     public const string SectionName = "Notifications";
 
-    /// <summary>"None" (default: messages are only logged) or "Twilio".</summary>
+    /// <summary>"None" (default: nothing is sent) or "Twilio".</summary>
     public string Provider { get; set; } = "None";
 
     /// <summary>Added to numbers typed with a leading zero, so 01712345678 becomes +8801712345678.</summary>

@@ -215,7 +215,7 @@ public sealed class CashBookService(IAppDbContext db, ICurrentUser currentUser, 
         var accounts = await db.MoneyAccounts.AsNoTracking().Where(a => a.FarmId == farmId).ToListAsync(ct);
         if (accounts.Any(a => a.IsDefault)) return accounts;
 
-        var cash = new MoneyAccount(currentUser.TenantId, null, farmId, DefaultName, MoneyAccountKind.Cash, 0m, clock.Today, isDefault: true);
+        var cash = new MoneyAccount(currentUser.TenantId, null, farmId, DefaultName, MoneyAccountKind.Cash, 0m, await EarliestRecordAsync(farmId, ct), isDefault: true);
         db.MoneyAccounts.Add(cash);
         try
         {
@@ -228,6 +228,22 @@ public sealed class CashBookService(IAppDbContext db, ICurrentUser currentUser, 
             accounts = await db.MoneyAccounts.AsNoTracking().Where(a => a.FarmId == farmId).ToListAsync(ct);
         }
         return accounts;
+    }
+
+    /// <summary>The cash box starts at the oldest money record the farm already has, so history is not hidden the first time the book is opened.</summary>
+    private async Task<DateOnly> EarliestRecordAsync(Guid farmId, CancellationToken ct)
+    {
+        var dates = new List<DateOnly> { clock.Today };
+        var cycleIds = await db.Cycles.AsNoTracking().Where(c => c.FarmId == farmId).Select(c => c.Id).ToListAsync(ct);
+        if (await db.Sales.AnyAsync(s => cycleIds.Contains(s.CycleId), ct))
+            dates.Add(await db.Sales.Where(s => cycleIds.Contains(s.CycleId)).MinAsync(s => s.SaleDate, ct));
+        if (await db.Expenses.AnyAsync(e => e.FarmId == farmId, ct))
+            dates.Add(await db.Expenses.Where(e => e.FarmId == farmId).MinAsync(e => e.ExpenseDate, ct));
+        if (await db.BuyerPayments.AnyAsync(p => p.FarmId == farmId, ct))
+            dates.Add(await db.BuyerPayments.Where(p => p.FarmId == farmId).MinAsync(p => p.PaymentDate, ct));
+        if (await db.SupplierEntries.AnyAsync(p => p.FarmId == farmId, ct))
+            dates.Add(await db.SupplierEntries.Where(p => p.FarmId == farmId).MinAsync(p => p.EntryDate, ct));
+        return dates.Min();
     }
 
     private async Task<List<Event>> GatherAsync(Guid farmId, IReadOnlyList<MoneyAccount> accounts, CancellationToken ct)
