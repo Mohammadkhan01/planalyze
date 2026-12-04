@@ -2,19 +2,25 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { apiUrl, isNative } from './native';
+import { withOfflineCopy } from './native-cache';
 
 const AUTH_ENDPOINTS = ['/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/auth/logout'];
 
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
+export const authInterceptor: HttpInterceptorFn = (original, next) => {
   const auth = inject(AuthService);
 
-  if (!req.url.startsWith('/api/')) return next(req);
+  if (!original.url.startsWith('/api/')) return next(original);
+
+  // In the app the page is served from the phone, so calls go to the farm server's address, and say who is asking.
+  const req = isNative() ? original.clone({ url: apiUrl(original.url), setHeaders: { 'X-FarmOps-Client': 'native' } }) : original;
+  const path = original.url;
 
   const withToken = (token: string | null) => (token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
-  const isAuthCall = AUTH_ENDPOINTS.some((u) => req.url.startsWith(u));
+  const isAuthCall = AUTH_ENDPOINTS.some((u) => path.startsWith(u));
   const sentToken = auth.token();
 
-  return next(withToken(sentToken)).pipe(
+  const call = next(withToken(sentToken)).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || isAuthCall || (!sentToken && !auth.offlineSession())) {
         return throwError(() => error);
@@ -26,6 +32,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       );
     }),
   );
+
+  return isNative() && req.method === 'GET' && req.responseType === 'json' ? withOfflineCopy(original.urlWithParams, call) : call;
 };
 
 function switchError(auth: AuthService, original: unknown) {

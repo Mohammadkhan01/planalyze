@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { isNative, serverUrl } from './native';
 
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
@@ -13,6 +14,8 @@ export const authGuard: CanActivateFn = (_route, state) => {
 
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
+  // The phone app cannot sign in until it knows which farm server to talk to.
+  if (isNative() && !serverUrl()) return inject(Router).createUrlTree(['/connect']);
   return auth.isAuthenticated() ? inject(Router).createUrlTree(['/']) : true;
 };
 

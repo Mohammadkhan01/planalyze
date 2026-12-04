@@ -154,7 +154,7 @@
       </div>
     }
     <div class="modal-actions">
-      @if (loadedStatement()) { <button type="button" class="btn" (click)="print()">{{ 'Print' | t }}</button> }
+      @if (loadedStatement()) { <button type="button" class="btn web-only" (click)="print()">{{ 'Print' | t }}</button> }
       <button type="button" class="btn" (click)="statementDialog.close()">{{ 'Close' | t }}</button>
     </div>
   </div>

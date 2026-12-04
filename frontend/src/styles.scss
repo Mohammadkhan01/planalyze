@@ -186,3 +186,14 @@ html[lang='bn'] body { line-height: 1.65; }
   dialog.modal::backdrop { display: none; }
   .card { box-shadow: none; }
 }
+
+/* Inside the phone app: keep clear of the notch and gesture bar, and hide what a WebView cannot do (printing). */
+html.native body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.native .web-only { display: none !important; }

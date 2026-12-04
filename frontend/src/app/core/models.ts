@@ -39,6 +39,8 @@ export interface AuthResponse {
   accessToken: string;
   expiresAtUtc: string;
   user: User;
+  /** Only the mobile app receives this; a browser keeps it in an HttpOnly cookie. */
+  refreshToken?: string;
 }
 
 export interface Farm {

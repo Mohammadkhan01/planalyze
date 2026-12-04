@@ -1,8 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, defer, finalize, from, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { AuthResponse, User } from './models';
+import { isNative, refreshTokenStore } from './native';
+import { clearOfflineCopies } from './native-cache';
 
 /**
  * Only a flag is kept in the browser. The access token lives in memory and the refresh token is an HttpOnly cookie
@@ -38,32 +40,36 @@ export class AuthService {
   readonly isOwner = computed(() => this.role() === 'Owner');
 
   login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>('/api/v1/auth/login', { email, password }).pipe(tap((r) => this.start(r)));
+    return this.http.post<AuthResponse>('/api/v1/auth/login', { email, password }).pipe(this.keepToken(), tap((r) => this.start(r)));
   }
 
   register(email: string, displayName: string, password: string, businessName: string): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>('/api/v1/auth/register', { email, displayName, password, businessName })
-      .pipe(tap((r) => this.start(r)));
+      .pipe(this.keepToken(), tap((r) => this.start(r)));
   }
 
   changePassword(currentPassword: string, newPassword: string): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>('/api/v1/auth/change-password', { currentPassword, newPassword })
-      .pipe(tap((r) => this.start(r)));
+      .pipe(this.keepToken(), tap((r) => this.start(r)));
   }
 
   /** Trades the refresh cookie for a new access token. One call is shared by every request that needs it at once. */
   refresh(): Observable<boolean> {
     if (!this.inflightRefresh) {
-      this.inflightRefresh = this.http.post<AuthResponse>('/api/v1/auth/refresh', {}).pipe(
+      this.inflightRefresh = this.refreshCall().pipe(
+        this.keepToken(),
         tap((r) => this.start(r)),
         map(() => true),
         catchError((error: unknown) => {
           // No connection, a busy server or a rate limit says nothing about whether the sign-in is still good, so keep it
           // and try again later. Only an answer that refuses the cookie ends the session.
           const transient = error instanceof HttpErrorResponse && (error.status === 0 || error.status === 429 || error.status >= 500);
-          if (!transient) this.clear();
+          if (!transient) {
+            this.clear();
+            void refreshTokenStore.clear();
+          }
           return of(false);
         }),
         finalize(() => (this.inflightRefresh = null)),
@@ -91,7 +97,7 @@ export class AuthService {
   /** Signing out with no connection still has to end the server session, so it is finished once the phone is online. */
   finishPendingLogout(): void {
     if (!this.flag(LOGOUT_PENDING)) return;
-    this.http.post('/api/v1/auth/logout', {}).subscribe({
+    this.logoutCall().subscribe({
       next: () => this.setFlag(LOGOUT_PENDING, false),
       error: (e: unknown) => {
         if (!(e instanceof HttpErrorResponse && e.status === 0)) this.setFlag(LOGOUT_PENDING, false);
@@ -101,7 +107,7 @@ export class AuthService {
 
   logout(redirect = true): void {
     if (this.session() && !this.offlineSession()) {
-      this.http.post('/api/v1/auth/logout', {}).subscribe({
+      this.logoutCall().subscribe({
         error: (e: unknown) => {
           if (e instanceof HttpErrorResponse && e.status === 0) this.setFlag(LOGOUT_PENDING, true);
         },
@@ -113,6 +119,36 @@ export class AuthService {
     if (redirect) void this.router.navigate(['/login']);
   }
 
+  /** The app sends its refresh token in the body and keeps it in secure storage; a browser sends its cookie automatically. */
+  private refreshCall(): Observable<AuthResponse> {
+    if (!isNative()) return this.http.post<AuthResponse>('/api/v1/auth/refresh', {});
+    return defer(() => from(refreshTokenStore.get())).pipe(
+      switchMap((token) =>
+        token
+          ? this.http.post<AuthResponse>('/api/v1/auth/refresh', { refreshToken: token })
+          : throwError(() => new HttpErrorResponse({ status: 401, url: '/api/v1/auth/refresh' })),
+      ),
+    );
+  }
+
+  private logoutCall(): Observable<unknown> {
+    if (!isNative()) return this.http.post('/api/v1/auth/logout', {});
+    return defer(() => from(refreshTokenStore.get())).pipe(
+      switchMap((token) => this.http.post('/api/v1/auth/logout', { refreshToken: token })),
+      switchMap((result) => from(refreshTokenStore.clear()).pipe(map(() => result))),
+    );
+  }
+
+  /**
+   * Stores a new refresh token before anything else can use the old one, which the server has already retired.
+   * Does nothing in a browser, where the cookie is set by the server.
+   */
+  private keepToken() {
+    return switchMap((response: AuthResponse) =>
+      response.refreshToken && isNative() ? from(refreshTokenStore.set(response.refreshToken)).pipe(map(() => response)) : of(response),
+    );
+  }
+
   private clear(): void {
     this.session.set(null);
     try {
@@ -122,6 +158,7 @@ export class AuthService {
       /* storage can be unavailable in private mode */
     }
     void clearCachedData();
+    clearOfflineCopies();
   }
 
   private start(response: AuthResponse): void {

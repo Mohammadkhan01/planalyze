@@ -68,4 +68,8 @@
       {{ 'New here?' | t }} <a routerLink="/register">{{ 'Create an account' | t }}</a>
     }
   </p>
+
+  @if (server(); as address) {
+    <p class="switch">{{ 'Server' | t }}: {{ address }} · <a routerLink="/connect">{{ 'Change server' | t }}</a></p>
+  }
 </section>

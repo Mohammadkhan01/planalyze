@@ -4,6 +4,7 @@ import { authGuard, financeGuard, guestGuard } from './core/auth.guard';
 const auth = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
 
 export const routes: Routes = [
+  { path: 'connect', loadComponent: () => import('./features/connect/connect-page').then((m) => m.ConnectPage) },
   { path: 'login', canActivate: [guestGuard], data: { mode: 'login' }, loadComponent: auth },
   { path: 'register', canActivate: [guestGuard], data: { mode: 'register' }, loadComponent: auth },
   {

@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { isNative, serverUrl } from '../../core/native';
 import { TPipe } from '../../core/t.pipe';
 
 @Component({
@@ -19,6 +20,7 @@ export class AuthPage {
   readonly mode = input<'login' | 'register'>('login');
   protected readonly isRegister = computed(() => this.mode() === 'register');
 
+  protected readonly server = signal(isNative() ? serverUrl() : null);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
 

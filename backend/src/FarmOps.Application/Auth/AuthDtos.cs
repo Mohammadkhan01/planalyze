@@ -21,5 +21,11 @@ public sealed record UserDto(Guid Id, string Email, string DisplayName, UserRole
 
 public sealed record AuthResponse(string AccessToken, DateTime ExpiresAtUtc, UserDto User);
 
+/// <summary>What the mobile app gets: the same answer plus the refresh token, which it keeps in the phone's secure storage.</summary>
+public sealed record NativeAuthResponse(string AccessToken, DateTime ExpiresAtUtc, UserDto User, string RefreshToken);
+
+/// <summary>Sent by the mobile app, which has no cookie jar it can rely on.</summary>
+public sealed record RefreshRequest([StringLength(512)] string? RefreshToken);
+
 /// <summary>What the API layer needs to answer a sign-in: the JSON body, plus the refresh token to put in a cookie.</summary>
 public sealed record AuthSession(AuthResponse Response, string RefreshToken, DateTime RefreshExpiresAtUtc);

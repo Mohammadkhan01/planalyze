@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FarmOps</string>
+    <string name="title_activity_main">FarmOps</string>
+    <string name="package_name">com.farmops.app</string>
+    <string name="custom_url_scheme">com.farmops.app</string>
+</resources>

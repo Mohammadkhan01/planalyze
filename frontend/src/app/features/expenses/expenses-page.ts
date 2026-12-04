@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { describeError } from '../../core/api-error';
-import { saveFile } from '../../core/download';
+import { openFile, saveFile } from '../../core/download';
 import { FarmApi } from '../../core/farm-api.service';
 import { I18n } from '../../core/i18n.service';
 import { FarmContext } from '../../core/farm-context.service';
@@ -467,11 +467,7 @@ export class ExpensesPage {
 
   protected viewBill(file: BillFile): void {
     this.api.billBlob(file.id).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank', 'noopener');
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      },
+      next: (blob) => openFile(blob, file.fileName),
       error: (e) => this.billError.set(describeError(e)),
     });
   }
