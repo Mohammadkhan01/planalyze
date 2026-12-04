@@ -29,6 +29,8 @@ public class ApiFactory : WebApplicationFactory<Program>
             builder.UseSetting("Database:RowLevelSecurity", "true");
         builder.UseSetting("Jwt:SigningKey", "integration-test-signing-key-0123456789abcdef");
         builder.UseSetting("App:TimeZone", TestClock.ZoneId);
+        builder.UseSetting("Passkeys:RelyingPartyId", "localhost");
+        builder.UseSetting("Passkeys:Origins:0", TestAuthenticator.Origin);
         builder.UseSetting("Ai:Provider", "Heuristic");
         builder.UseSetting("RateLimiting:AuthPerMinute", "1000");
         builder.UseSetting("RateLimiting:AiPerMinute", "1000");

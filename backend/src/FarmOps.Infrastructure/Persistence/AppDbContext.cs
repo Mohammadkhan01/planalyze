@@ -35,6 +35,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<AnimalMilk> AnimalMilks => Set<AnimalMilk>();
     public DbSet<AnimalEvent> AnimalEvents => Set<AnimalEvent>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
+    public DbSet<PasskeyCredential> PasskeyCredentials => Set<PasskeyCredential>();
+    public DbSet<PasskeyChallenge> PasskeyChallenges => Set<PasskeyChallenge>();
 
     // Evaluated per context instance. With no authenticated user it is Guid.Empty, which matches no row,
     // so a missing tenant can only ever hide data, never expose it.

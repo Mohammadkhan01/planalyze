@@ -61,6 +61,18 @@
     </button>
   </form>
 
+  @if (faceOffered() && !isRegister()) {
+    <div class="or" role="separator"><span>{{ 'or' | t }}</span></div>
+    <button type="button" class="btn face" [disabled]="submitting()" (click)="signInWithFace()">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+        <path d="M9 10v1M15 10v1M12 10v3h-1M9.5 15.5c.7.7 1.5 1 2.5 1s1.8-.3 2.5-1" />
+      </svg>
+      {{ 'Sign in with face or fingerprint' | t }}
+    </button>
+    <p class="hint center">{{ 'Uses your phone\'s own face or fingerprint unlock. Set it up first under My account.' | t }}</p>
+  }
+
   <p class="switch">
     @if (isRegister()) {
       {{ 'Already have an account?' | t }} <a routerLink="/login">{{ 'Sign in' | t }}</a>

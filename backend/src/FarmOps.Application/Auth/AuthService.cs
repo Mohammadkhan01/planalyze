@@ -14,6 +14,9 @@ public interface IAuthService
     Task LogoutAsync(string? refreshToken, CancellationToken ct);
     Task<Result<AuthSession>> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct);
     Task<Result<UserDto>> GetProfileAsync(CancellationToken ct);
+
+    /// <summary>Signs in someone who has just proved who they are some other way, such as with a passkey.</summary>
+    Task<Result<AuthSession>> StartSessionAsync(Guid userId, CancellationToken ct);
 }
 
 public sealed class AuthService(
@@ -126,6 +129,16 @@ public sealed class AuthService(
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == currentUser.UserId && u.TenantId == currentUser.TenantId, ct);
         if (user is null) return Errors.NotFound("User not found.");
         return Result<UserDto>.Success(ToDto(user, await TenantNameAsync(user, ct)));
+    }
+
+    public async Task<Result<AuthSession>> StartSessionAsync(Guid userId, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user is null || user.IsLocked(clock.UtcNow)) return Errors.Unauthorized("Please sign in again.");
+
+        var session = IssueSession(user, await TenantNameAsync(user, ct), Guid.CreateVersion7());
+        await db.SaveChangesAsync(ct);
+        return Result<AuthSession>.Success(session);
     }
 
     private AuthSession IssueSession(User user, string tenantName, Guid familyId)

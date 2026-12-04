@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 import { apiUrl, isNative } from './native';
 import { withOfflineCopy } from './native-cache';
 
-const AUTH_ENDPOINTS = ['/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/auth/logout'];
+const AUTH_ENDPOINTS = ['/api/v1/auth/login', '/api/v1/auth/register', '/api/v1/auth/refresh', '/api/v1/auth/logout', '/api/v1/auth/passkeys/login'];
 
 export const authInterceptor: HttpInterceptorFn = (original, next) => {
   const auth = inject(AuthService);

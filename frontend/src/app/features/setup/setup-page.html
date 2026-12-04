@@ -111,7 +111,10 @@
           <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Role' | t }}</th><th>{{ 'Alerts' | t }}</th><th></th></tr></thead>
           <tbody>
             @for (m of team(); track m.id) {
-              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td><td>{{ channelLabel(m) | t }} <button type="button" class="btn small ghost" (click)="openAlerts(m)">{{ 'Change' | t }}</button></td><td class="right">@if (m.role !== 'Owner') { <button type="button" class="btn small ghost" (click)="resetPassword(m)">{{ 'Reset password' | t }}</button> }</td></tr>
+              <tr><td>{{ m.displayName }}</td><td>{{ m.email }}</td><td><span class="badge accent">{{ m.role | t }}</span></td><td>{{ channelLabel(m) | t }} <button type="button" class="btn small ghost" (click)="openAlerts(m)">{{ 'Change' | t }}</button></td><td class="right">
+                @if ((m.passkeyCount ?? 0) > 0) { <button type="button" class="btn small ghost" (click)="removeFaceSignIn(m)">{{ 'Remove face sign-in' | t }} ({{ m.passkeyCount }})</button> }
+                @if (m.role !== 'Owner') { <button type="button" class="btn small ghost" (click)="resetPassword(m)">{{ 'Reset password' | t }}</button> }
+              </td></tr>
             }
           </tbody>
         </table>

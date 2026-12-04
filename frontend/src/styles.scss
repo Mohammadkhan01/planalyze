@@ -197,3 +197,8 @@ html.native body {
   -webkit-tap-highlight-color: transparent;
 }
 html.native .web-only { display: none !important; }
+
+.face-tip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.face-tip-actions { display: inline-flex; gap: 8px; }
+
+.face-tip a.btn { text-decoration: none; }

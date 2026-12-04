@@ -160,6 +160,14 @@ export class SetupPage {
     this.run(this.api.resetMemberPassword(member.id, temp), () => this.notice.set(this.i18n.t('Password reset for {name}.', { name: member.displayName })));
   }
 
+  protected removeFaceSignIn(member: TeamMember): void {
+    if (!confirm(this.i18n.t('Remove every phone {name} signs in on with a face or fingerprint? They will also be signed out.', { name: member.displayName }))) return;
+    this.run(this.api.removeMemberPasskeys(member.id), () => {
+      this.notice.set(this.i18n.t('Face and fingerprint sign-in removed for {name}.', { name: member.displayName }));
+      this.loadTeam();
+    });
+  }
+
   protected invalid(form: { controls: Record<string, { invalid: boolean; touched: boolean }> }, name: string): boolean {
     const c = form.controls[name];
     return c.invalid && c.touched;

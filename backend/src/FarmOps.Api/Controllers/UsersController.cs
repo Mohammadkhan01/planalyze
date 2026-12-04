@@ -23,6 +23,13 @@ public sealed class UsersController(IUserService users, INotificationService not
     public async Task<IActionResult> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken ct) =>
         this.ToActionResult(await users.ResetPasswordAsync(id, request, ct));
 
+    /// <summary>Removes every device a team member signs in on with a face or fingerprint, and signs them out.</summary>
+    [HttpDelete("{id:guid}/passkeys")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemovePasskeys(Guid id, CancellationToken ct) =>
+        this.ToActionResult(await users.RemovePasskeysAsync(id, ct));
+
     /// <summary>Adds a Manager or Worker to the owner's business.</summary>
     [HttpPost]
     [ProducesResponseType<TeamMemberDto>(StatusCodes.Status201Created)]

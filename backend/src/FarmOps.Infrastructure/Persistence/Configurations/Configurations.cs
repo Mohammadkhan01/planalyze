@@ -243,6 +243,35 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
     }
 }
 
+internal sealed class PasskeyCredentialConfiguration : IEntityTypeConfiguration<PasskeyCredential>
+{
+    public void Configure(EntityTypeBuilder<PasskeyCredential> b)
+    {
+        b.ToTable("PasskeyCredentials");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.CredentialId).HasMaxLength(512).IsRequired();
+        b.HasIndex(x => x.CredentialId).IsUnique();
+        b.Property(x => x.PublicKey).HasMaxLength(1024).IsRequired();
+        b.Property(x => x.UserHandle).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Label).HasMaxLength(120).IsRequired();
+        b.HasIndex(x => x.UserId);
+        b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class PasskeyChallengeConfiguration : IEntityTypeConfiguration<PasskeyChallenge>
+{
+    public void Configure(EntityTypeBuilder<PasskeyChallenge> b)
+    {
+        b.ToTable("PasskeyChallenges");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.OptionsJson).HasMaxLength(4000).IsRequired();
+        b.HasIndex(x => x.ExpiresAtUtc);
+    }
+}
+
 internal sealed class LivestockEventConfiguration : IEntityTypeConfiguration<LivestockEvent>
 {
     public void Configure(EntityTypeBuilder<LivestockEvent> b)

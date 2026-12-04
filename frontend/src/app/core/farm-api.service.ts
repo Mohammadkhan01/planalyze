@@ -249,6 +249,9 @@ export class FarmApi {
   resetMemberPassword(id: string, temporaryPassword: string): Observable<void> {
     return this.http.post<void>(`${API}/users/${id}/reset-password`, { temporaryPassword });
   }
+  removeMemberPasskeys(id: string): Observable<void> {
+    return this.http.delete<void>(`${API}/users/${id}/passkeys`);
+  }
   addMember(body: { email: string; displayName: string; password: string; role: UserRole }): Observable<TeamMember> {
     return this.http.post<TeamMember>(`${API}/users`, body);
   }

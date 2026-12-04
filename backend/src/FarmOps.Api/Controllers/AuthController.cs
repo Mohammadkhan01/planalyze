@@ -10,7 +10,7 @@ namespace FarmOps.Api.Controllers;
 [ApiController]
 [Route("api/v1/auth")]
 [Produces("application/json")]
-public sealed class AuthController(IAuthService auth, IWebHostEnvironment env) : ControllerBase
+public sealed class AuthController(IAuthService auth, IPasskeyService passkeys, IWebHostEnvironment env) : ControllerBase
 {
     public const string RefreshCookie = "farmops_refresh";
     private const string CookiePath = "/api/v1/auth";
@@ -75,6 +75,52 @@ public sealed class AuthController(IAuthService auth, IWebHostEnvironment env) :
     [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Me(CancellationToken ct) =>
         this.ToActionResult(await auth.GetProfileAsync(ct));
+
+    /// <summary>Whether face and fingerprint sign-in is switched on, so the sign-in page knows whether to offer it.</summary>
+    [HttpGet("passkeys/status")]
+    [AllowAnonymous]
+    [ProducesResponseType<PasskeyStatusDto>(StatusCodes.Status200OK)]
+    public IActionResult PasskeyStatus() => Ok(passkeys.Status());
+
+    /// <summary>First step of signing in with a face or fingerprint: a one-time challenge for the device to sign.</summary>
+    [HttpPost("passkeys/login/options")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType<PasskeyOptionsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PasskeyLoginOptions(CancellationToken ct) =>
+        this.ToActionResult(await passkeys.BeginLoginAsync(ct));
+
+    /// <summary>Second step: the device's signed answer. Answers like a password sign-in does.</summary>
+    [HttpPost("passkeys/login")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> PasskeyLogin(PasskeyLoginRequest request, CancellationToken ct) =>
+        Answer(await passkeys.LoginAsync(request, ct), StatusCodes.Status200OK, IsNativeApp);
+
+    /// <summary>Starts setting up face or fingerprint sign-in on the device in the signed-in person's hand.</summary>
+    [HttpPost("passkeys/register/options")]
+    [ProducesResponseType<PasskeyOptionsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PasskeyRegisterOptions(CancellationToken ct) =>
+        this.ToActionResult(await passkeys.BeginRegistrationAsync(ct));
+
+    [HttpPost("passkeys/register")]
+    [ProducesResponseType<PasskeyDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> PasskeyRegister(PasskeyRegisterRequest request, CancellationToken ct) =>
+        this.ToActionResult(await passkeys.CompleteRegistrationAsync(request, ct), p => StatusCode(StatusCodes.Status201Created, p));
+
+    /// <summary>The signed-in person's own devices.</summary>
+    [HttpGet("passkeys")]
+    [ProducesResponseType<IReadOnlyList<PasskeyDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PasskeyList(CancellationToken ct) => Ok(await passkeys.ListAsync(ct));
+
+    [HttpDelete("passkeys/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PasskeyRemove(Guid id, CancellationToken ct) =>
+        this.ToActionResult(await passkeys.RemoveAsync(id, ct));
 
     /// <param name="tokenInBody">The mobile app asked for the token in the body. For a refresh that is only true when it also sent the old token that way.</param>
     private IActionResult Answer(Result<AuthSession> result, int successStatus, bool tokenInBody)

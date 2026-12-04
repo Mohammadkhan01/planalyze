@@ -36,6 +36,8 @@ public interface IAppDbContext
     DbSet<AnimalMilk> AnimalMilks { get; }
     DbSet<AnimalEvent> AnimalEvents { get; }
     DbSet<NotificationLog> NotificationLogs { get; }
+    DbSet<PasskeyCredential> PasskeyCredentials { get; }
+    DbSet<PasskeyChallenge> PasskeyChallenges { get; }
 
     /// <summary>Stops tracking an entity whose insert failed, so the context stays usable.</summary>
     void Detach(object entity);

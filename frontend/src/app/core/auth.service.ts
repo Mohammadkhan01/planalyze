@@ -5,6 +5,7 @@ import { Observable, catchError, defer, finalize, from, map, of, shareReplay, sw
 import { AuthResponse, User } from './models';
 import { isNative, refreshTokenStore } from './native';
 import { clearOfflineCopies } from './native-cache';
+import { PasskeyService } from './passkey.service';
 
 /**
  * Only a flag is kept in the browser. The access token lives in memory and the refresh token is an HttpOnly cookie
@@ -24,6 +25,7 @@ interface Session {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly passkeys = inject(PasskeyService);
 
   private readonly session = signal<Session | null>(null);
   private inflightRefresh: Observable<boolean> | null = null;
@@ -41,6 +43,13 @@ export class AuthService {
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/v1/auth/login', { email, password }).pipe(this.keepToken(), tap((r) => this.start(r)));
+  }
+
+  /** Signs in with the phone's face, fingerprint or screen lock. Resolves to null when the person closes the phone's prompt. */
+  async loginWithPasskey(): Promise<AuthResponse | null> {
+    const response = await this.passkeys.signIn();
+    if (response) this.start(response);
+    return response;
   }
 
   register(email: string, displayName: string, password: string, businessName: string): Observable<AuthResponse> {

@@ -34,6 +34,31 @@
     </form>
   </section>
 
+  <section class="card panel" aria-labelledby="face-h">
+    <h2 id="face-h">{{ 'Sign in with your face or fingerprint' | t }}</h2>
+    <p class="muted">{{ 'Skip typing your email and password. Your phone checks your face or fingerprint, and FarmOps never sees it. Set it up on each phone you use.' | t }}</p>
+    @if (faceError(); as message) { <div class="alert error" role="alert">{{ message | t }}</div> }
+    @if (faceNotice(); as message) { <div class="alert ok" role="status">{{ message }}</div> }
+    @if (faceUnavailable(); as why) {
+      <div class="alert info" role="status">{{ why | t }}</div>
+    } @else {
+      @if (devices().length > 0) {
+        <ul class="devices">
+          @for (d of devices(); track d.id) {
+            <li>
+              <div>
+                <strong>{{ d.label }}</strong>
+                <span class="muted small">{{ 'Added' | t }} {{ niceDate(dayOf(d.createdAtUtc)) }}@if (d.lastUsedAtUtc) { · {{ 'Last used' | t }} {{ niceDate(dayOf(d.lastUsedAtUtc)) }} }</span>
+              </div>
+              <button type="button" class="btn small ghost" (click)="removeDevice(d)">{{ 'Remove' | t }}</button>
+            </li>
+          }
+        </ul>
+      }
+      <div class="row"><button type="button" class="btn primary" [disabled]="faceBusy()" (click)="setUpFace()">{{ (devices().length > 0 ? 'Set up another phone' : 'Set up on this phone') | t }}</button></div>
+    }
+  </section>
+
   <section class="card panel" aria-labelledby="al-h">
     <h2 id="al-h">{{ 'Alerts on your phone' | t }}</h2>
     <p class="muted">{{ 'Get one short message each morning with what needs attention, so you do not have to open the app.' | t }}</p>

@@ -2,3 +2,8 @@
 .intro { display: grid; gap: 6px; h1 { font-size: 24px; } p { margin: 0; color: var(--muted); } }
 form { display: grid; gap: 16px; }
 .switch { margin: 0; text-align: center; color: var(--muted); a { color: var(--accent); font-weight: 600; } }
+
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: -4px 0;
+  &::before, &::after { content: ''; flex: 1; border-top: 1px solid var(--border); } }
+.face { width: 100%; padding: 12px 14px; font-weight: 600; }
+.hint.center { margin: -8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }

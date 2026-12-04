@@ -27,6 +27,7 @@ public static class DependencyInjection
     {
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IPasskeyService, PasskeyService>();
         services.AddScoped<IFarmService, FarmService>();
         services.AddScoped<ICycleService, CycleService>();
         services.AddScoped<IExpenseService, ExpenseService>();

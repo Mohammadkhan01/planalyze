@@ -49,6 +49,8 @@ public static class DependencyInjection
         services.AddSingleton<IClock>(new SystemClock(timeZone));
         services.AddSingleton<IPasswordService, PasswordService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddOptions<PasskeyOptions>().Bind(config.GetSection(PasskeyOptions.SectionName));
+        services.AddSingleton<IPasskeyProtocol, Fido2PasskeyProtocol>();
 
         var storagePath = config["Storage:Path"];
         if (string.Equals(config["Storage:Provider"], "Disk", StringComparison.OrdinalIgnoreCase))

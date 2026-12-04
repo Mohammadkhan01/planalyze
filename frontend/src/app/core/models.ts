@@ -81,6 +81,7 @@ export interface TeamMember {
   phone: string | null;
   alertChannel: AlertChannel;
   alertLanguage: 'en' | 'bn';
+  passkeyCount?: number;
 }
 
 export interface Expense {

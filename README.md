@@ -22,6 +22,7 @@ ASP.NET Core 9, EF Core and SQL Server on the backend; Angular (standalone compo
 - **Animals**: a record for each cow and goat with breed, parents (in the herd or typed in), weight log with a chart, milk per cow, breeding and calving (calves join the herd linked to their mother), and sold or died. A milk sheet takes the litres of every cow for one milking in one go.
 - **Eid sale planner**: for fattening animals, projects the weight at the sale date from each animal's own weighings (or an assumed gain), then the expected price, cost so far and profit. Animals without a price or cost are left out of the totals and the page says how many.
 - **Alerts on the phone**: a short morning summary by SMS or WhatsApp, so nobody has to open the app. Each person sets their own number and language (an owner can set it for the team). Workers never get money alerts. Off until a provider is configured (see Configuration).
+- **Face or fingerprint sign-in**: on My account, a person sets up their phone once; after that the login screen has a button that asks the phone to check their face or fingerprint (their screen lock if the phone has neither), with no email or password to type. It is built for workers. The phone does the recognising and FarmOps only keeps a public key, so no photo or face data is stored. The owner can cut off a worker's phones from Setup, and resetting a worker's password does the same. Off until the server is told its web address (see Configuration). Works in the browser and the installed web app; the Android project does not offer it yet.
 - **Exports and printing**: CSV downloads for expenses, sales, collections, buyers (with a statement per buyer), stock and wages; buyer and wage statements print (save as PDF from the browser's print dialog).
 - **Similar buyer names**: Buyers shows names that look like the same person ("Rahim", "Rahim Bepary", "Haji Rahim") and combines them into one account when you confirm.
 - **Works offline**: ticks, collections, buyer payments, livestock events, stock entries and attendance made without a connection are kept on the phone and sent when it is back, once each. A banner shows what is waiting and what the server turned down.
@@ -100,6 +101,7 @@ The web app is on http://localhost:8281. The API applies the EF Core migration t
 | `Notifications:Twilio:AccountSid` / `AuthToken` / `FromSms` / `FromWhatsApp` | Twilio credentials and sender numbers. Set them as environment variables on the server, never in the repository | empty |
 | `Notifications:DigestHour` / `DigestLastHour` | Farm-local hours between which the morning summary is sent (a summary that cannot be sent by the last hour is dropped for the day) | 7 / 21 |
 | `Notifications:DefaultCountryCode` | Added to numbers typed with a leading zero | `+880` |
+| `Passkeys:RelyingPartyId` / `Origins` | Switches on face and fingerprint sign-in. `RelyingPartyId` is the domain people sign in from (for example `farm.example.com`, no `https://`); `Origins` lists the full web addresses (`https://farm.example.com`). A device set up on one domain does not work on another | off in production, `localhost` in Development |
 | `Swagger:Enabled` | Serve Swagger UI | on in Development only |
 
 Use `dotnet user-secrets` or environment variables (`Ai__ApiKey=...`) for secrets; never commit them. To enable a real model:
@@ -121,6 +123,11 @@ All routes are under `/api/v1`. Everything except `auth/register`, `auth/login` 
 | POST | `/auth/refresh`, `/auth/logout` | cookie | Rotate the refresh cookie / end the session |
 | POST | `/auth/change-password` | any | Change your own password (also required after a reset) |
 | GET | `/auth/me` | any | Current user |
+| GET | `/auth/passkeys/status` | public | Whether face and fingerprint sign-in is switched on |
+| POST | `/auth/passkeys/login/options`, `/auth/passkeys/login` | public | Sign in with a face or fingerprint (one-time challenge, then the device's signed answer) |
+| POST | `/auth/passkeys/register/options`, `/auth/passkeys/register` | any | Set up the device in your hand |
+| GET / DELETE | `/auth/passkeys`, `/auth/passkeys/{id}` | any | List or remove your own devices |
+| DELETE | `/users/{id}/passkeys` | Owner | Remove every face or fingerprint device of a team member and sign them out |
 | GET / POST | `/users` | Owner | List team / add a Manager or Worker |
 | POST | `/users/{id}/reset-password` | Owner | Set a temporary password the person must change |
 | GET / POST / PUT | `/farms` | read: any, write: Owner, Manager | Farms |

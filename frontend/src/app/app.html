@@ -95,6 +95,15 @@
 
   <main>
     @if (auth.isAuthenticated()) { <app-sync-banner /> }
+    @if (showFaceTip()) {
+      <div class="alert info face-tip" role="status">
+        <span>{{ 'Sign in faster next time with your face or fingerprint.' | t }}</span>
+        <span class="face-tip-actions">
+          <a class="btn small primary" routerLink="/account">{{ 'Set up' | t }}</a>
+          <button type="button" class="btn small ghost" (click)="dismissFaceTip()">{{ 'Not now' | t }}</button>
+        </span>
+      </div>
+    }
     <router-outlet />
   </main>
 </div>
